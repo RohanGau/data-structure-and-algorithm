@@ -1,0 +1,186 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Editor from '@monaco-editor/react';
+import { monaco } from './monaco';
+import { createProblem, listFiles, readFile, writeFile } from './api';
+import { bundle } from './runner/compile';
+import { runBundle } from './runner/run';
+import { OutputPanel, type OutItem } from './components/OutputPanel';
+import { Sidebar } from './components/Sidebar';
+
+const MAX_ITEMS = 1000;
+const uriOf = (path: string) => monaco.Uri.parse(`file:///${path}`);
+const langOf = (path: string) => (path.endsWith('.ts') ? 'typescript' : 'javascript');
+const isTest = (path: string) => /\.test\.(js|ts)$/.test(path);
+
+function ensureModel(path: string, content: string) {
+  const existing = monaco.editor.getModel(uriOf(path));
+  if (existing) existing.setValue(content);
+  else monaco.editor.createModel(content, langOf(path), uriOf(path));
+}
+
+function currentFiles(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const m of monaco.editor.getModels()) {
+    if (m.uri.scheme === 'file') out[m.uri.path.slice(1)] = m.getValue();
+  }
+  return out;
+}
+
+function findTest(path: string, files: Record<string, string>): string | null {
+  const base = path.replace(/\.(js|ts)$/, '');
+  const ext = path.endsWith('.ts') ? 'ts' : 'js';
+  const other = ext === 'ts' ? 'js' : 'ts';
+  return [`${base}.test.${ext}`, `${base}.test.${other}`].find((c) => files[c] !== undefined) ?? null;
+}
+
+export function App() {
+  const [folders, setFolders] = useState<string[]>([]);
+  const [files, setFiles] = useState<string[]>([]);
+  const [current, setCurrent] = useState('');
+  const [dirty, setDirty] = useState<Set<string>>(new Set());
+  const [items, setItems] = useState<OutItem[]>([]);
+  const [running, setRunning] = useState(false);
+  const [status, setStatus] = useState('');
+  const saved = useRef<Record<string, string>>({});
+
+  const refreshDirty = useCallback(() => {
+    const now = currentFiles();
+    setDirty(new Set(Object.keys(now).filter((p) => now[p] !== saved.current[p])));
+  }, []);
+
+  const doLoad = useCallback(async (select?: string) => {
+    const list = await listFiles();
+    // Only read files we haven't loaded yet, so unsaved edits in open models are never overwritten.
+    for (const p of list.files.filter((f) => saved.current[f] === undefined)) {
+      const content = await readFile(p);
+      saved.current[p] = content;
+      ensureModel(p, content);
+    }
+    for (const p of Object.keys(saved.current).filter((f) => !list.files.includes(f))) {
+      delete saved.current[p]; // deleted on disk
+      monaco.editor.getModel(uriOf(p))?.dispose();
+    }
+    setFolders(list.folders);
+    setFiles(list.files);
+    setCurrent((c) => select ?? (list.files.includes(c) ? c : list.files.find((p) => !isTest(p)) || list.files[0] || ''));
+    refreshDirty();
+  }, [refreshDirty]);
+
+  // Serialize loads (initial, create, watcher events) so two never race on the same file.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const load = useCallback((select?: string) => {
+    const run = queue.current.then(() => doLoad(select));
+    queue.current = run.catch(() => {});
+    return run;
+  }, [doLoad]);
+
+  useEffect(() => { load().catch((e) => setStatus(String(e))); }, [load]);
+
+  // Live updates: the dev server watches problems/ and tells us about added/removed/changed files.
+  useEffect(() => {
+    const hot = import.meta.hot;
+    if (!hot) return;
+    const onFs = async ({ event, path }: { event: string; path: string }) => {
+      try {
+        if (event === 'change' && saved.current[path] !== undefined) {
+          const disk = await readFile(path);
+          const model = monaco.editor.getModel(uriOf(path));
+          const clean = model && model.getValue() === saved.current[path];
+          saved.current[path] = disk;
+          if (clean && model.getValue() !== disk) model.setValue(disk); // never clobber unsaved edits
+          refreshDirty();
+        } else if (event !== 'change') {
+          await load();
+        }
+      } catch { /* file vanished mid-read; the next event will resync */ }
+    };
+    hot.on('dsa:fs', onFs);
+    return () => hot.off('dsa:fs', onFs);
+  }, [load, refreshDirty]);
+
+  const push = useCallback((m: OutItem) => {
+    setItems((prev) => {
+      if (prev.length === MAX_ITEMS) return [...prev, { type: 'info', text: `…output truncated at ${MAX_ITEMS} lines` }];
+      return prev.length > MAX_ITEMS ? prev : [...prev, m];
+    });
+  }, []);
+
+  const execute = useCallback(async (mode: 'file' | 'tests') => {
+    if (!current || running) return;
+    const all = currentFiles();
+    let entry = current;
+    if (mode === 'tests' && !isTest(current)) {
+      const t = findTest(current, all);
+      if (!t) { setItems([{ type: 'error', text: `No ${current.replace(/\.(js|ts)$/, '.test.*')} found.` }]); return; }
+      entry = t;
+    }
+    setItems([]);
+    setRunning(true);
+    try {
+      const code = await bundle(entry, all);
+      const t0 = performance.now();
+      const result = await runBundle(code, push);
+      if (result === 'timeout') push({ type: 'error', text: 'Timed out after 3s (infinite loop, or async work still pending). Worker killed.' });
+      push({ type: 'info', text: `${entry} finished in ${(performance.now() - t0).toFixed(0)}ms` });
+    } catch (e) {
+      push({ type: 'error', text: (e as Error).message });
+    } finally {
+      setRunning(false);
+    }
+  }, [current, running, push]);
+
+  const save = useCallback(async () => {
+    const m = monaco.editor.getModel(uriOf(current));
+    if (!m) return;
+    const value = m.getValue(); // snapshot: keystrokes typed during the write stay dirty
+    await writeFile(current, value);
+    saved.current[current] = value;
+    refreshDirty();
+    setStatus(`saved ${current}`);
+  }, [current, refreshDirty]);
+
+  // Editor commands are registered once; keep them pointing at the latest handlers.
+  const actions = useRef({ run: () => {}, tests: () => {}, save: () => {} });
+  actions.current = { run: () => void execute('file'), tests: () => void execute('tests'), save: () => void save().catch((e) => setStatus(String(e))) };
+
+  const create = async (folder: string, name: string, lang: 'ts' | 'js') => {
+    const { files: created } = await createProblem(folder, name, lang);
+    await load(created[0]);
+  };
+
+  return (
+    <div className="app">
+      <header>
+        <strong>DSA Playground</strong>
+        <span className="path">{current}{dirty.has(current) && ' ●'}</span>
+        <button className="run" disabled={running || !current} onClick={() => actions.current.run()}>▶ Run</button>
+        <button disabled={running || !current} onClick={() => actions.current.tests()}>✓ Run tests</button>
+        <button disabled={!dirty.has(current)} onClick={() => actions.current.save()}>💾 Save</button>
+        <span className="muted status">{status}</span>
+      </header>
+      <div className="body">
+        <Sidebar folders={folders} files={files} current={current} dirty={dirty} onSelect={setCurrent} onCreate={create} />
+        <main>
+          <div className="editor">
+            {current && (
+              <Editor
+                theme="vs-dark"
+                path={`file:///${current}`}
+                language={langOf(current)}
+                onChange={refreshDirty}
+                options={{ minimap: { enabled: false }, fontSize: 14, tabSize: 2, automaticLayout: true }}
+                onMount={(editor, m) => {
+                  const { KeyMod, KeyCode } = m;
+                  editor.addCommand(KeyMod.CtrlCmd | KeyCode.Enter, () => actions.current.run());
+                  editor.addCommand(KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.Enter, () => actions.current.tests());
+                  editor.addCommand(KeyMod.CtrlCmd | KeyCode.KeyS, () => actions.current.save());
+                }}
+              />
+            )}
+          </div>
+          <OutputPanel items={items} running={running} />
+        </main>
+      </div>
+    </div>
+  );
+}

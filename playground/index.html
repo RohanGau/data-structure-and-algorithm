@@ -2,33 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>DSA Playground</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; font: 14px system-ui; background: #1e1e1e; color: #ddd; display: flex; flex-direction: column; height: 100vh; }
-    header { display: flex; gap: 8px; padding: 8px; background: #2d2d2d; align-items: center; }
-    select, button { background: #3c3c3c; color: #eee; border: 1px solid #555; padding: 6px 10px; border-radius: 4px; }
-    button.run { background: #0e7a3b; border-color: #0e7a3b; cursor: pointer; }
-    main { flex: 1; display: grid; grid-template-columns: 1fr 1fr; min-height: 0; }
-    textarea, pre { margin: 0; padding: 12px; font: 13px/1.5 ui-monospace, Menlo, monospace; background: #1e1e1e; color: #ddd; border: 0; outline: 0; overflow: auto; resize: none; tab-size: 2; }
-    pre { border-left: 1px solid #444; white-space: pre-wrap; }
-    .err { color: #f66; } .pass { color: #6c6; } .fail { color: #f66; }
-    iframe { display: none; }
-    small { opacity: .6; }
-  </style>
 </head>
 <body>
-  <header>
-    <select id="file"></select>
-    <select id="lang"><option value="js">JavaScript</option><option value="ts">TypeScript</option></select>
-    <button class="run" id="run">▶ Run (Ctrl/Cmd+Enter)</button>
-    <button id="clear">Clear</button>
-    <small>Globals: <code>test(name, fn)</code>, <code>expect(x).toBe/toEqual/toBeTruthy</code>. Edits are not saved to disk — copy back to your file.</small>
-  </header>
-  <main>
-    <textarea id="code" spellcheck="false"></textarea>
-    <pre id="out"></pre>
-  </main>
-  <script type="module" src="./main.js"></script>
+  <div id="root"></div>
+  <script type="module" src="./src/main.tsx"></script>
 </body>
 </html>
