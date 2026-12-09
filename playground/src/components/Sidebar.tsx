@@ -46,10 +46,11 @@ export function Sidebar({ folders, files, current, dirty, onSelect, onCreate }: 
       )}
       {folders.map((f) => (
         <div key={f}>
-          <div className="folder">{f}/</div>
-          {files.filter((p) => p.startsWith(`${f}/`)).map((p) => (
+          <div className="folder" style={{ paddingLeft: (f.split('/').length - 1) * 12 }}>{f}/</div>
+          {files.filter((p) => p.slice(0, p.lastIndexOf('/')) === f).map((p) => (
             <div
               key={p}
+              style={{ marginLeft: (f.split('/').length - 1) * 12 }}
               className={`file ${p === current ? 'active' : ''} ${p.includes('.test.') ? 'testfile' : ''}`}
               onClick={() => onSelect(p)}
             >

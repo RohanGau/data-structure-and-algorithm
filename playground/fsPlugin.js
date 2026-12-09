@@ -7,13 +7,16 @@ import path from 'node:path';
 export const PROBLEMS_DIR = 'problems';
 let ROOT = path.resolve(process.cwd(), PROBLEMS_DIR);
 const RESERVED = new Set('break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static await async of'.split(' '));
-const FILE_RE = /^[\w-]+\/[\w.-]+\.(js|ts)$/;
-const FOLDER_RE = /^[A-Za-z0-9][\w-]*$/;
+const SEG = '[A-Za-z0-9][\\w-]*';
+const FILE_RE = new RegExp(`^(${SEG}/)+[\\w.-]+\\.(js|ts)$`);
+// A folder is one or more segments, so nested topics like linked-list/crud work.
+const FOLDER_RE = new RegExp(`^${SEG}(/${SEG})*$`);
+const MAX_DEPTH = 6;
 const NAME_RE = /^[A-Za-z][A-Za-z0-9_]*$/;
 
 const safePath = (rel) => {
   if (typeof rel !== 'string' || !FILE_RE.test(rel) || rel.includes('..')) return null;
-  if (rel.startsWith('.') || !FOLDER_RE.test(rel.split('/')[0])) return null;
+  if (!FOLDER_RE.test(rel.slice(0, rel.lastIndexOf('/')))) return null;
   const abs = path.resolve(ROOT, rel);
   return abs.startsWith(ROOT + path.sep) ? abs : null;
 };
@@ -22,14 +25,18 @@ function list() {
   fs.mkdirSync(ROOT, { recursive: true });
   const folders = [];
   const files = [];
-  for (const d of fs.readdirSync(ROOT, { withFileTypes: true })) {
-    if (!d.isDirectory() || !FOLDER_RE.test(d.name)) continue;
-    folders.push(d.name);
-    for (const f of fs.readdirSync(path.join(ROOT, d.name), { withFileTypes: true })) {
-      const rel = `${d.name}/${f.name}`;
-      if (f.isFile() && FILE_RE.test(rel)) files.push(rel);
+  const walk = (rel, depth) => {
+    for (const d of fs.readdirSync(path.join(ROOT, rel), { withFileTypes: true })) {
+      const child = rel ? `${rel}/${d.name}` : d.name;
+      if (d.isDirectory() && depth < MAX_DEPTH && FOLDER_RE.test(child)) {
+        folders.push(child);
+        walk(child, depth + 1);
+      } else if (d.isFile() && rel && FILE_RE.test(child)) {
+        files.push(child);
+      }
     }
-  }
+  };
+  walk('', 0);
   return { folders: folders.sort(), files: files.sort() };
 }
 

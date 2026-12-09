@@ -6,5 +6,10 @@
  */
 export function twoSum(nums, target) {
   // TODO: implement
+
+  console.log("hello world")
   return [];
 }
+
+console.log("hello world")
+
