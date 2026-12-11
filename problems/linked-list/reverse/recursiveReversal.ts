@@ -1,4 +1,4 @@
-export class ListNode<T> {
+class ListNode<T> {
     readonly value: T;
     next: ListNode<T> | null = null;
 
@@ -7,7 +7,7 @@ export class ListNode<T> {
     }
 }
 
-export class LinkedList<T> {
+class LinkedList<T> {
     head: ListNode<T> | null = null;
     tail: ListNode<T> | null = null;
     length: number = 0;
@@ -39,6 +39,21 @@ export class LinkedList<T> {
 
         console.log(list.join('-->'));
     }
+
+    recursiveReverse(node: ListNode<T> | null = this.head): ListNode<T> | null {
+        if(node === null || node.next === null) {
+            return node; // stop at last node
+        };
+        const newHead = this.recursiveReverse(node?.next); // reverse the rest
+        node.next.next = node;
+        node.next = null;
+        return newHead;
+    }
+
+    reverse() {
+        this.tail = this.head
+        this.head = this.recursiveReverse(this.head);
+    }
 }
 
 const list = new LinkedList<number>();
@@ -50,5 +65,6 @@ list.append(50);
 list.append(60);
 console.log("before reverse :");
 list.print();
+list.reverse();
 console.log("after reverse :");
 list.print();
