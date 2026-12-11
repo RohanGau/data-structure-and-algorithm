@@ -1,0 +1,75 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { LinkedList } from './reversePointer.js';
+
+function buildList(values) {
+  const list = new LinkedList();
+  for (const v of values) list.append(v);
+  return list;
+}
+
+function toArray(list) {
+  const out = [];
+  let curr = list.head;
+  while (curr !== null) {
+    out.push(curr.value);
+    curr = curr.next;
+  }
+  return out;
+}
+
+describe('reversePointer — LinkedList.reverse()', () => {
+  let list;
+
+  beforeEach(() => {
+    list = new LinkedList();
+  });
+
+  it('handles an empty list without throwing', () => {
+    list.reverse();
+    expect(toArray(list)).toEqual([]);
+    expect(list.head).toBeNull();
+    expect(list.tail).toBeNull();
+    expect(list.size).toBe(0);
+  });
+
+  it.each([
+    [[1], [1]],
+    [[1, 2], [2, 1]],
+    [[1, 2, 3], [3, 2, 1]],
+    [[1, 2, 3, 4, 5], [5, 4, 3, 2, 1]],
+    [[5, 10, 20, 30, 40, 50, 60], [60, 50, 40, 30, 20, 10, 5]],
+  ])('reverses %j -> %j', (input, expected) => {
+    const l = buildList(input);
+    l.reverse();
+    expect(toArray(l)).toEqual(expected);
+    expect(l.size).toBe(expected.length);
+    expect(l.head?.value ?? null).toBe(expected[0] ?? null);
+    expect(l.tail?.value ?? null).toBe(expected[expected.length - 1] ?? null);
+    expect(l.tail?.next).toBeNull();
+  });
+
+  it('keeps tail valid so append works after reverse', () => {
+    const l = buildList([1, 2, 3]);
+    l.reverse();
+    l.append(0);
+    expect(toArray(l)).toEqual([3, 2, 1, 0]);
+    expect(l.head?.value).toBe(3);
+    expect(l.tail?.value).toBe(0);
+    expect(l.size).toBe(4);
+  });
+
+  it('reversing twice restores the original order', () => {
+    const l = buildList([10, 20, 30, 40]);
+    l.reverse();
+    l.reverse();
+    expect(toArray(l)).toEqual([10, 20, 30, 40]);
+    expect(l.head?.value).toBe(10);
+    expect(l.tail?.value).toBe(40);
+  });
+
+  it('works with string values', () => {
+    const l = buildList(['a', 'b', 'c']);
+    l.reverse();
+    expect(toArray(l)).toEqual(['c', 'b', 'a']);
+  });
+});
