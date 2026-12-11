@@ -80,4 +80,22 @@ describe('recursiveReversal — LinkedList.reverse()', () => {
     l.reverse();
     expect(toArray(l)).toEqual(['c', 'b', 'a']);
   });
+
+  describe('tailRecursiveReverse()', () => {
+    it.each([
+      [[], []],
+      [[1], [1]],
+      [[1, 2], [2, 1]],
+      [[1, 2, 3], [3, 2, 1]],
+      [[1, 2, 3, 4, 5], [5, 4, 3, 2, 1]],
+    ])('tail-recursively reverses %j -> %j', (input, expected) => {
+      const l = buildList(input);
+      l.tail = l.head;
+      l.head = l.tailRecursiveReverse(l.head);
+      expect(toArray(l)).toEqual(expected);
+      expect(l.head?.value ?? null).toBe(expected[0] ?? null);
+      expect(l.tail?.value ?? null).toBe(expected[expected.length - 1] ?? null);
+      expect(l.tail?.next ?? null).toBeNull();
+    });
+  });
 });

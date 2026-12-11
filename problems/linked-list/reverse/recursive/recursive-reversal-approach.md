@@ -118,21 +118,22 @@ The stack grows to depth 3, then each frame resumes, flips one link, and returns
 ## 7. Common Tier-1 Follow-Up Questions
 
 1. **Recursive vs. iterative: which would you ship?**
-   - Iterative ([`reverse-pointer-approach.md`](./reverse-pointer-approach.md)): `O(1)` space and no stack-overflow risk. Recursive is shorter and shows divide-and-conquer thinking, but each node costs a stack frame.
+   - Iterative ([`reverse-pointer-approach.md`](../pointer/reverse-pointer-approach.md)): `O(1)` space and no stack-overflow risk. Recursive is shorter and shows divide-and-conquer thinking, but each node costs a stack frame.
 2. **What happens with 100,000 nodes?**
    - JavaScript engines allow roughly 10k–12k frames by default, so this throws `RangeError: Maximum call stack size exceeded`. Use the iterative version for large inputs.
 3. **Does tail-call optimization save you?**
    - The version above is **not** tail-recursive, because work (`node.next.next = node`) happens after the recursive call returns. A tail-recursive form exists (below), but mainstream JS engines don't do TCO, so it doesn't help in practice.
 4. **Can you write the tail-recursive / accumulator version?**
+   See the full breakdown, workflow comparison, and live visualizer in [`tail-recursive-reversal-approach.md`](./tail-recursive-reversal-approach.md) and [`tail-recursive-visualizer.html`](./tail-recursive-visualizer.html):
    ```ts
-   private helper(curr: ListNode<T> | null, prev: ListNode<T> | null): ListNode<T> | null {
+   tailRecursiveReverse(curr: ListNode<T> | null = this.head, prev: ListNode<T> | null = null): ListNode<T> | null {
        if (curr === null) return prev;          // prev is the new head
        const next = curr.next;
        curr.next = prev;
-       return this.helper(next, curr);          // nothing left to do after the call
+       return this.tailRecursiveReverse(next, curr); // nothing left to do after the call
    }
    ```
-   This is the iterative loop rewritten as recursion, with `prev` and `curr` passed as arguments.
+   This flips links on the way **down** instead of on unwind, mirroring the iterative `while` loop.
 5. **What happens if you forget `node.next = null`?**
    - The old head keeps pointing at the second node, which now points back at it. That is a cycle, and any traversal loops forever.
 6. **What problems build on this?**
@@ -152,4 +153,4 @@ The stack grows to depth 3, then each frame resumes, flips one link, and returns
 
 ---
 
-> **Back to:** [reverse-pointer-approach.md](./reverse-pointer-approach.md) for the iterative `O(1)` space version, and [reverse-variations.md](./reverse-variations.md) for Reverse Between and k-Group.
+> **See also:** [tail-recursive-reversal-approach.md](./tail-recursive-reversal-approach.md) (with [tail-recursive-visualizer.html](./tail-recursive-visualizer.html)), [reverse-pointer-approach.md](../pointer/reverse-pointer-approach.md) for the iterative `O(1)` space version, and [reverse-variations.md](../reverse-variations.md) for Reverse Between and k-Group.

@@ -47,6 +47,16 @@ export class LinkedList {
         return newHead; // same new head all the way up
     }
 
+    tailRecursiveReverse(curr = this.head, prev = null) {
+        if(curr === null) {
+            return prev;
+        }
+
+        const next = curr.next;
+        curr.next = prev;
+        return this.tailRecursiveReverse(next, curr);
+    }
+
     reverse() {
         this.tail = this.head;
         this.head = this.recursiveReverse(this.head);

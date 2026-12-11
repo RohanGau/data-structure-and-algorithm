@@ -50,9 +50,23 @@ export class LinkedList<T> {
         return newHead; // same new head all the way up
     }
 
+    tailRecursiveReverse(
+        curr: ListNode<T> | null = this.head,
+        prev: ListNode<T> | null = null
+    ): ListNode<T> | null {
+        if(curr === null) {
+            return prev;
+        }
+
+        const next = curr.next;
+        curr.next = prev;
+        return this.tailRecursiveReverse(next, curr);
+    }
+
     reverse() {
         this.tail = this.head
-        this.head = this.recursiveReverse(this.head);
+        // this.head = this.recursiveReverse(this.head);
+        this.head = this.tailRecursiveReverse(this.head);
     }
 }
 
@@ -65,6 +79,7 @@ list.append(50);
 list.append(60);
 console.log("before reverse :");
 list.print();
+// list.reverse();
 list.reverse();
 console.log("after reverse :");
 list.print();
