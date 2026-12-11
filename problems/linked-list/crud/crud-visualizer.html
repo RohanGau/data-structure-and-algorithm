@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Linked List CRUD Visualizer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-canvas: #0b0c10;
+      --bg-card: #12141a;
+      --bg-stage: #0d0f13;
+      --bg-pill: #181b22;
+      --border-subtle: #232734;
+      --border-strong: #343a4d;
+
+      --text-primary: #eef1f6;
+      --text-secondary: #c5cbd6;
+      --text-muted: #8b93a5;
+
+      --blue-solid: #26438e;
+      --blue-solid-hover: #3053ad;
+      --blue-outline: #60a5fa;
+      --blue-pill-bg: #16284c;
+      --blue-pill-text: #9cc4ff;
+
+      --green-border: #4ade80;
+      --green-bg: #0f291a;
+      --green-text: #86efac;
+
+      --rose-border: #fb7185;
+      --rose-bg: #31121d;
+      --rose-text: #fecdd3;
+
+      --amber-border: #fbbf24;
+      --amber-bg: #2e200a;
+      --amber-text: #fde68a;
+
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-pill: 999px;
+
+      --target-size: 36px;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-serif: Georgia, "Times New Roman", Times, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    @media (pointer: coarse) {
+      :root {
+        --target-size: 44px;
+      }
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      overflow-wrap: break-word;
+      display: grid;
+      place-items: center;
+      padding: clamp(12px, 3vw, 28px);
+    }
+
+    main {
+      inline-size: min(100%, 1020px);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: clamp(14px, 2.5vw, 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      min-inline-size: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(0.95rem, 1.5vw, 1.05rem);
+      font-weight: 600;
+      color: var(--text-muted);
+      text-wrap: balance;
+    }
+
+    .phase-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-pill);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: clamp(0.9rem, 1.8vw, 1rem);
+      color: var(--text-primary);
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+    }
+
+    .meta-chip {
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .meta-chip strong {
+      color: var(--blue-pill-text);
+      font-weight: 600;
+    }
+
+    .ops-panel {
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: clamp(12px, 2vw, 16px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .inputs-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .field label {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    input[type="number"],
+    input[type="text"] {
+      min-block-size: var(--target-size);
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      inline-size: 86px;
+    }
+
+    .ops-groups {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .op-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background-color: rgba(255, 255, 255, 0.015);
+    }
+
+    .op-group-label {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .btn-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: var(--radius-pill);
+      min-block-size: var(--target-size);
+      min-inline-size: var(--target-size);
+      padding: 6px 14px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-pill);
+      color: var(--text-primary);
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--blue-outline);
+      outline-offset: 2px;
+    }
+
+    button.primary {
+      background-color: var(--blue-solid);
+      border-color: #3f66c7;
+      color: #ffffff;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background-color: var(--blue-solid-hover);
+    }
+
+    button.create-btn {
+      background-color: var(--green-bg);
+      border-color: #2c7a4b;
+      color: var(--green-text);
+    }
+
+    button.create-btn:hover:not(:disabled) {
+      background-color: #163a25;
+    }
+
+    button.read-btn {
+      background-color: var(--blue-pill-bg);
+      border-color: #355a9c;
+      color: var(--blue-pill-text);
+    }
+
+    button.read-btn:hover:not(:disabled) {
+      background-color: #1c3463;
+    }
+
+    button.delete-btn {
+      background-color: var(--rose-bg);
+      border-color: #883247;
+      color: var(--rose-text);
+    }
+
+    button.delete-btn:hover:not(:disabled) {
+      background-color: #461929;
+    }
+
+    button.secondary:hover:not(:disabled) {
+      background-color: #202531;
+      border-color: #4b546d;
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .stage-panel {
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: clamp(10px, 2vw, 18px);
+    }
+
+    .diagram-scroll {
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-color: var(--border-strong) var(--bg-stage);
+      scrollbar-width: thin;
+      border-radius: 10px;
+    }
+
+    .diagram-scroll:focus-visible {
+      outline: 2px solid var(--blue-outline);
+      outline-offset: 4px;
+    }
+
+    #diagram {
+      display: block;
+      inline-size: 100%;
+      min-inline-size: 560px;
+      block-size: auto;
+      user-select: none;
+    }
+
+    .explain-panel {
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: clamp(14px, 2.2vw, 20px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .explain-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .code-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: clamp(0.8rem, 1.6vw, 0.94rem);
+      color: var(--blue-pill-text);
+      background-color: var(--blue-pill-bg);
+      border: 1.5px solid var(--blue-outline);
+      border-radius: var(--radius-pill);
+      padding: 6px 15px;
+      overflow-wrap: anywhere;
+    }
+
+    .action-tag {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .explain-text {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(0.94rem, 1.8vw, 1.05rem);
+      color: var(--text-secondary);
+      text-wrap: pretty;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .nav-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .step-counter {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    .step-dots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .step-dot {
+      padding: 0 10px;
+      inline-size: var(--target-size);
+      block-size: var(--target-size);
+      border-radius: 50%;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+    }
+
+    .step-dot[aria-current="step"] {
+      background-color: var(--blue-solid);
+      border: 2px solid var(--blue-outline);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    @media (max-width: 640px) {
+      .controls-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .nav-buttons {
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="top-bar">
+      <div class="title-group">
+        <span id="phase-badge" class="phase-badge">Ready</span>
+        <h1>Linked List CRUD Visualizer</h1>
+      </div>
+      <div class="meta-strip" aria-label="List state">
+        <span class="meta-chip">size: <strong id="meta-size">3</strong></span>
+        <span class="meta-chip">head: <strong id="meta-head">10</strong></span>
+        <span class="meta-chip">tail: <strong id="meta-tail">30</strong></span>
+        <span class="meta-chip">return: <strong id="meta-return">—</strong></span>
+      </div>
+    </header>
+
+    <section class="ops-panel" aria-label="CRUD operations">
+      <div class="inputs-row">
+        <div class="field-group">
+          <div class="field">
+            <label for="val-input">value:</label>
+            <input id="val-input" type="number" value="25">
+          </div>
+          <div class="field">
+            <label for="idx-input">index:</label>
+            <input id="idx-input" type="number" value="1" min="-1">
+          </div>
+        </div>
+        <div class="btn-wrap">
+          <button id="clear-btn" class="secondary" type="button">clear()</button>
+          <button id="sample-btn" class="secondary" type="button">Reset [10, 20, 30]</button>
+        </div>
+      </div>
+
+      <div class="ops-groups">
+        <div class="op-group">
+          <span class="op-group-label">Create / Insert</span>
+          <div class="btn-wrap">
+            <button data-op="prepend" class="create-btn" type="button">prepend(val)</button>
+            <button data-op="append" class="create-btn" type="button">append(val)</button>
+            <button data-op="insertAt" class="create-btn" type="button">insertAt(idx, val)</button>
+          </div>
+        </div>
+
+        <div class="op-group">
+          <span class="op-group-label">Read / Search</span>
+          <div class="btn-wrap">
+            <button data-op="get" class="read-btn" type="button">get(idx)</button>
+            <button data-op="indexOf" class="read-btn" type="button">indexOf(val)</button>
+          </div>
+        </div>
+
+        <div class="op-group">
+          <span class="op-group-label">Delete</span>
+          <div class="btn-wrap">
+            <button data-op="removeFirst" class="delete-btn" type="button">removeFirst()</button>
+            <button data-op="removeLast" class="delete-btn" type="button">removeLast()</button>
+            <button data-op="removeAt" class="delete-btn" type="button">removeAt(idx)</button>
+            <button data-op="removeValue" class="delete-btn" type="button">removeValue(val)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage-panel" aria-label="Pointer diagram">
+      <div class="diagram-scroll" tabindex="0" role="region" aria-label="Linked list CRUD diagram (scrollable on narrow screens)">
+        <svg id="diagram" role="img" aria-label="Linked list diagram" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </section>
+
+    <section class="explain-panel" aria-live="polite" aria-atomic="true">
+      <div class="explain-head">
+        <code id="code-pill" class="code-pill">new LinkedList([10, 20, 30])</code>
+        <span id="action-tag" class="action-tag">Pick any CRUD operation above</span>
+      </div>
+      <p id="explain-text" class="explain-text">
+        Choose an operation above to step through how head, tail, prev, curr, and .next pointers update.
+      </p>
+    </section>
+
+    <nav class="controls-row" aria-label="Step playback controls">
+      <div class="nav-buttons">
+        <button id="prev-btn" class="primary" type="button">Previous</button>
+        <button id="next-btn" class="primary" type="button">Next Step</button>
+        <button id="play-btn" class="secondary" type="button">Play</button>
+      </div>
+      <span id="step-counter" class="step-counter">Step 1 of 1</span>
+    </nav>
+
+    <div id="step-dots" class="step-dots" role="group" aria-label="Jump to step"></div>
+  </main>
+
+  <script>
+    (() => {
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const MAX_LIST_SIZE = 8;
+
+      const phaseBadge = document.getElementById('phase-badge');
+      const metaSize = document.getElementById('meta-size');
+      const metaHead = document.getElementById('meta-head');
+      const metaTail = document.getElementById('meta-tail');
+      const metaReturn = document.getElementById('meta-return');
+      const valInput = document.getElementById('val-input');
+      const idxInput = document.getElementById('idx-input');
+      const diagram = document.getElementById('diagram');
+      const codePill = document.getElementById('code-pill');
+      const actionTag = document.getElementById('action-tag');
+      const explainText = document.getElementById('explain-text');
+      const prevBtn = document.getElementById('prev-btn');
+      const nextBtn = document.getElementById('next-btn');
+      const playBtn = document.getElementById('play-btn');
+      const stepCounter = document.getElementById('step-counter');
+      const stepDots = document.getElementById('step-dots');
+      const clearBtn = document.getElementById('clear-btn');
+      const sampleBtn = document.getElementById('sample-btn');
+
+      let list = [10, 20, 30];
+      let steps = [];
+      let currentStep = 0;
+      let timerId = null;
+
+      function stopPlay() {
+        if (timerId !== null) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+        playBtn.textContent = 'Play';
+      }
+
+      function snapshot(opts) {
+        const vals = opts.vals;
+        return {
+          phase: opts.phase,
+          code: opts.code,
+          tag: opts.tag,
+          text: opts.text,
+          vals: [...vals],
+          head: vals.length ? 0 : null,
+          tail: vals.length ? vals.length - 1 : null,
+          prev: opts.prev ?? null,
+          curr: opts.curr ?? null,
+          found: opts.found ?? null,
+          removing: opts.removing ?? null,
+          bypassFrom: opts.bypassFrom ?? null,
+          floatingNode: opts.floatingNode ?? null, // { slot, val, linkTo }
+          ret: opts.ret ?? '—',
+        };
+      }
+
+      function makeIdleSteps(vals, phase = 'Ready', code = `// list: [${vals.join(', ')}]`, tag = 'Pick any CRUD operation', text = 'Choose an operation above to step through how head, tail, prev, curr, and .next pointers update.', ret = '—') {
+        return [snapshot({ phase, code, tag, text, vals, ret })];
+      }
+
+      function runOperation(op) {
+        stopPlay();
+        const val = Number(valInput.value);
+        const idx = Number(idxInput.value);
+        const rawVal = Number.isNaN(val) ? 0 : val;
+        const rawIdx = Number.isNaN(idx) ? 0 : Math.trunc(idx);
+
+        if ((op === 'prepend' || op === 'append' || op === 'insertAt') && list.length >= MAX_LIST_SIZE) {
+          steps = makeIdleSteps(list, 'Size Cap Reached', `// max ${MAX_LIST_SIZE} nodes for clear diagram view`, 'Limit reached', `Remove a node or clear the list before adding more than ${MAX_LIST_SIZE} nodes.`, 'false');
+          currentStep = 0;
+          render();
+          return;
+        }
+
+        const out = [];
+        const before = [...list];
+
+        if (op === 'prepend') {
+          out.push(snapshot({
+            phase: 'prepend · Create Node',
+            code: `const newNode = new ListNode(${rawVal});`,
+            tag: 'O(1) time',
+            text: `Allocate a new node with value ${rawVal}.`,
+            vals: before,
+            floatingNode: { slot: -0.2, val: rawVal, linkTo: null },
+          }));
+
+          if (before.length === 0) {
+            list = [rawVal];
+            out.push(snapshot({
+              phase: 'prepend · Empty List',
+              code: 'this.head = newNode; this.tail = newNode; this.length++;',
+              tag: 'Updated head & tail',
+              text: `List was empty, so both head and tail now point to ${rawVal}.`,
+              vals: list,
+              found: 0,
+              ret: 'void',
+            }));
+          } else {
+            out.push(snapshot({
+              phase: 'prepend · Link to Head',
+              code: 'newNode.next = this.head;',
+              tag: 'Point newNode to old head',
+              text: `Point ${rawVal}.next to the current head (${before[0]}).`,
+              vals: before,
+              floatingNode: { slot: 0, val: rawVal, linkTo: 0 },
+            }));
+            list = [rawVal, ...before];
+            out.push(snapshot({
+              phase: 'prepend · Update Head',
+              code: 'this.head = newNode; this.length++;',
+              tag: 'Done · O(1)',
+              text: `Move head to ${rawVal} and increment length to ${list.length}.`,
+              vals: list,
+              found: 0,
+              ret: 'void',
+            }));
+          }
+        } else if (op === 'append') {
+          out.push(snapshot({
+            phase: 'append · Create Node',
+            code: `const newNode = new ListNode(${rawVal});`,
+            tag: 'O(1) time',
+            text: `Allocate a new node with value ${rawVal}.`,
+            vals: before,
+            floatingNode: { slot: before.length, val: rawVal, linkTo: null },
+          }));
+
+          if (before.length === 0) {
+            list = [rawVal];
+            out.push(snapshot({
+              phase: 'append · Empty List',
+              code: 'this.head = newNode; this.tail = newNode; this.length++;',
+              tag: 'Updated head & tail',
+              text: `List was empty, so both head and tail point to ${rawVal}.`,
+              vals: list,
+              found: 0,
+              ret: 'void',
+            }));
+          } else {
+            out.push(snapshot({
+              phase: 'append · Link Tail',
+              code: 'this.tail.next = newNode;',
+              tag: 'Attach after tail',
+              text: `Attach ${rawVal} after the current tail (${before[before.length - 1]}).`,
+              vals: before,
+              curr: before.length - 1,
+              floatingNode: { slot: before.length - 0.15, val: rawVal, linkTo: before.length },
+            }));
+            list = [...before, rawVal];
+            out.push(snapshot({
+              phase: 'append · Update Tail',
+              code: 'this.tail = newNode; this.length++;',
+              tag: 'Done · O(1)',
+              text: `Move tail to ${rawVal} and increment length to ${list.length}.`,
+              vals: list,
+              found: list.length - 1,
+              ret: 'void',
+            }));
+          }
+        } else if (op === 'insertAt') {
+          if (rawIdx < 0 || rawIdx > before.length) {
+            out.push(snapshot({
+              phase: 'insertAt · Out of Bounds',
+              code: `if (${rawIdx} < 0 || ${rawIdx} > ${before.length}) return false;`,
+              tag: 'Invalid index',
+              text: `Index ${rawIdx} is outside [0, ${before.length}], so insertAt returns false without modifying the list.`,
+              vals: before,
+              ret: 'false',
+            }));
+          } else if (rawIdx === 0) {
+            out.push(snapshot({
+              phase: 'insertAt(0) · Delegate to prepend',
+              code: `if (index === 0) { this.prepend(${rawVal}); return true; }`,
+              tag: 'Head insertion · O(1)',
+              text: `Index is 0, so delegate to prepend(${rawVal}) and return true.`,
+              vals: before,
+              floatingNode: { slot: 0, val: rawVal, linkTo: before.length ? 0 : null },
+            }));
+            list = [rawVal, ...before];
+            out.push(snapshot({
+              phase: 'insertAt · Complete',
+              code: 'return true;',
+              tag: 'Inserted at index 0',
+              text: `Inserted ${rawVal} at index 0. Size is now ${list.length}.`,
+              vals: list,
+              found: 0,
+              ret: 'true',
+            }));
+          } else if (rawIdx === before.length) {
+            out.push(snapshot({
+              phase: 'insertAt(size) · Delegate to append',
+              code: `if (index === this.length) { this.append(${rawVal}); return true; }`,
+              tag: 'Tail insertion · O(1)',
+              text: `Index equals size (${before.length}), so delegate to append(${rawVal}) to update tail cleanly.`,
+              vals: before,
+              curr: before.length - 1,
+              floatingNode: { slot: before.length - 0.1, val: rawVal, linkTo: before.length },
+            }));
+            list = [...before, rawVal];
+            out.push(snapshot({
+              phase: 'insertAt · Complete',
+              code: 'return true;',
+              tag: `Inserted at index ${rawIdx}`,
+              text: `Inserted ${rawVal} at the tail and updated length to ${list.length}.`,
+              vals: list,
+              found: list.length - 1,
+              ret: 'true',
+            }));
+          } else {
+            out.push(snapshot({
+              phase: 'insertAt · Start Traversal',
+              code: 'let prev = this.head; // stop at index - 1',
+              tag: `Target index ${rawIdx}`,
+              text: `Start prev at head (${before[0]}). Walk ${rawIdx - 1} step(s) to reach index ${rawIdx - 1}.`,
+              vals: before,
+              prev: 0,
+            }));
+            for (let i = 1; i < rawIdx; i++) {
+              out.push(snapshot({
+                phase: 'insertAt · Traverse',
+                code: `prev = prev.next; // step ${i} of ${rawIdx - 1}`,
+                tag: `At index ${i}`,
+                text: `Advance prev to node ${before[i]} (index ${i}).`,
+                vals: before,
+                prev: i,
+              }));
+            }
+            out.push(snapshot({
+              phase: 'insertAt · Link New Node',
+              code: 'newNode.next = prev.next; prev.next = newNode; this.length++;',
+              tag: 'Stitch in middle',
+              text: `Point ${rawVal}.next to ${before[rawIdx]}, then point ${before[rawIdx - 1]}.next to ${rawVal}.`,
+              vals: before,
+              prev: rawIdx - 1,
+              curr: rawIdx,
+              floatingNode: { slot: rawIdx - 0.5, val: rawVal, linkTo: rawIdx },
+            }));
+            list = [...before.slice(0, rawIdx), rawVal, ...before.slice(rawIdx)];
+            out.push(snapshot({
+              phase: 'insertAt · Complete',
+              code: 'return true;',
+              tag: `Inserted at index ${rawIdx}`,
+              text: `Inserted ${rawVal} at index ${rawIdx}. Size is now ${list.length}.`,
+              vals: list,
+              found: rawIdx,
+              ret: 'true',
+            }));
+          }
+        } else if (op === 'get') {
+          if (rawIdx < 0 || rawIdx >= before.length) {
+            out.push(snapshot({
+              phase: 'get · Out of Bounds',
+              code: `if (${rawIdx} < 0 || ${rawIdx} >= ${before.length}) return null;`,
+              tag: 'Invalid index',
+              text: `Index ${rawIdx} is out of bounds for size ${before.length}, so get returns null.`,
+              vals: before,
+              ret: 'null',
+            }));
+          } else {
+            for (let i = 0; i <= rawIdx; i++) {
+              out.push(snapshot({
+                phase: i === rawIdx ? 'get · Found Node' : 'get · Traverse',
+                code: i === 0 ? 'let curr = this.head;' : `curr = curr.next; // i = ${i}`,
+                tag: i === rawIdx ? `Index ${rawIdx} reached` : `Step ${i} -> ${rawIdx}`,
+                text:
+                  i === rawIdx
+                    ? `Reached index ${rawIdx} (node ${before[i]}). Return ${before[i]}.`
+                    : `At index ${i} (${before[i]}), continue to curr.next.`,
+                vals: before,
+                curr: i === rawIdx ? null : i,
+                found: i === rawIdx ? i : null,
+                ret: i === rawIdx ? String(before[i]) : '—',
+              }));
+            }
+          }
+        } else if (op === 'indexOf') {
+          if (before.length === 0) {
+            out.push(snapshot({
+              phase: 'indexOf · Empty List',
+              code: "if (!this.head) return 'EMPTY LIST';",
+              tag: 'Empty guard',
+              text: "List is empty, so indexOf returns 'EMPTY LIST'.",
+              vals: before,
+              ret: "'EMPTY LIST'",
+            }));
+          } else {
+            let matchIdx = -1;
+            for (let i = 0; i < before.length; i++) {
+              const matched = before[i] === rawVal;
+              out.push(snapshot({
+                phase: matched ? 'indexOf · Match Found' : 'indexOf · Compare Node',
+                code: matched
+                  ? `// curr.value === ${rawVal} -> return ${i}`
+                  : `// ${before[i]} !== ${rawVal}; curr = curr.next; index++`,
+                tag: matched ? `Found at index ${i}` : `Index ${i}`,
+                text: matched
+                  ? `Node at index ${i} has value ${rawVal}. Return ${i}.`
+                  : `Checked index ${i} (${before[i]} !== ${rawVal}), move to next node.`,
+                vals: before,
+                curr: matched ? null : i,
+                found: matched ? i : null,
+                ret: matched ? String(i) : '—',
+              }));
+              if (matched) {
+                matchIdx = i;
+                break;
+              }
+            }
+            if (matchIdx === -1) {
+              out.push(snapshot({
+                phase: 'indexOf · Not Found',
+                code: "return curr ? index : 'NOT FOUND';",
+                tag: 'Reached null',
+                text: `Reached null without finding ${rawVal}. Return 'NOT FOUND'.`,
+                vals: before,
+                curr: before.length,
+                ret: "'NOT FOUND'",
+              }));
+            }
+          }
+        } else if (op === 'removeFirst') {
+          if (before.length === 0) {
+            out.push(snapshot({
+              phase: 'removeFirst · Empty List',
+              code: 'if (!this.head) return false;',
+              tag: 'Nothing to remove',
+              text: 'List is empty, so removeFirst returns false.',
+              vals: before,
+              ret: 'false',
+            }));
+          } else {
+            out.push(snapshot({
+              phase: 'removeFirst · Detach Head',
+              code: 'this.head = this.head.next; this.length--;',
+              tag: 'O(1) removal',
+              text: `Move head past ${before[0]}${before.length === 1 ? ' to null (also reset tail = null)' : ` to ${before[1]}`}.`,
+              vals: before,
+              removing: 0,
+            }));
+            list = before.slice(1);
+            out.push(snapshot({
+              phase: 'removeFirst · Complete',
+              code: list.length === 0 ? 'this.tail = null; return true;' : 'return true;',
+              tag: 'Done · O(1)',
+              text: `Removed ${before[0]}. New size is ${list.length}.`,
+              vals: list,
+              ret: 'true',
+            }));
+          }
+        } else if (op === 'removeLast') {
+          if (before.length === 0) {
+            out.push(snapshot({
+              phase: 'removeLast · Empty List',
+              code: 'if (!this.head) return false;',
+              tag: 'Nothing to remove',
+              text: 'List is empty, so removeLast returns false.',
+              vals: before,
+              ret: 'false',
+            }));
+          } else if (before.length === 1) {
+            out.push(snapshot({
+              phase: 'removeLast · Single Node',
+              code: 'if (!this.head.next) return this.removeFirst();',
+              tag: 'Reset head & tail',
+              text: `Only node ${before[0]} exists, so delegate to removeFirst().`,
+              vals: before,
+              removing: 0,
+            }));
+            list = [];
+            out.push(snapshot({
+              phase: 'removeLast · Complete',
+              code: 'return true;',
+              tag: 'List now empty',
+              text: `Removed ${before[0]}. Both head and tail are now null.`,
+              vals: list,
+              ret: 'true',
+            }));
+          } else {
+            for (let i = 0; i < before.length - 1; i++) {
+              out.push(snapshot({
+                phase: 'removeLast · Find Second-to-Last',
+                code: i === 0 ? 'let prev = null; let curr = this.head;' : 'prev = curr; curr = curr.next;',
+                tag: `curr at index ${i + 1}`,
+                text: `Walk until curr reaches tail (${before[before.length - 1]}) so prev sits at ${before[before.length - 2]}.`,
+                vals: before,
+                prev: i,
+                curr: i + 1,
+              }));
+            }
+            out.push(snapshot({
+              phase: 'removeLast · Unlink Tail',
+              code: 'prev.next = null; this.tail = prev; this.length--;',
+              tag: 'Cut old tail',
+              text: `Set ${before[before.length - 2]}.next = null and move tail to ${before[before.length - 2]}.`,
+              vals: before,
+              prev: before.length - 2,
+              removing: before.length - 1,
+            }));
+            list = before.slice(0, -1);
+            out.push(snapshot({
+              phase: 'removeLast · Complete',
+              code: 'return true;',
+              tag: `Done · size ${list.length}`,
+              text: `Removed old tail (${before[before.length - 1]}). New tail is ${list[list.length - 1]}.`,
+              vals: list,
+              found: list.length - 1,
+              ret: 'true',
+            }));
+          }
+        } else if (op === 'removeAt') {
+          if (rawIdx < 0 || rawIdx >= before.length) {
+            out.push(snapshot({
+              phase: 'removeAt · Out of Bounds',
+              code: `if (${rawIdx} < 0 || ${rawIdx} >= ${before.length}) return false;`,
+              tag: 'Invalid index',
+              text: `Index ${rawIdx} is invalid for size ${before.length}, so removeAt returns false.`,
+              vals: before,
+              ret: 'false',
+            }));
+          } else if (rawIdx === 0) {
+            out.push(snapshot({
+              phase: 'removeAt(0) · Delegate to removeFirst',
+              code: 'if (index === 0) return this.removeFirst();',
+              tag: 'Head removal',
+              text: `Index is 0, so remove head (${before[0]}).`,
+              vals: before,
+              removing: 0,
+            }));
+            list = before.slice(1);
+            out.push(snapshot({
+              phase: 'removeAt · Complete',
+              code: 'return true;',
+              tag: `Removed index 0`,
+              text: `Removed ${before[0]}. Size is now ${list.length}.`,
+              vals: list,
+              ret: 'true',
+            }));
+          } else if (rawIdx === before.length - 1) {
+            out.push(snapshot({
+              phase: `removeAt(${rawIdx}) · Delegate to removeLast`,
+              code: 'if (index === this.length - 1) return this.removeLast();',
+              tag: 'Tail removal',
+              text: `Index is last (${rawIdx}), so delegate to removeLast() to update tail.`,
+              vals: before,
+              prev: rawIdx - 1,
+              removing: rawIdx,
+            }));
+            list = before.slice(0, -1);
+            out.push(snapshot({
+              phase: 'removeAt · Complete',
+              code: 'return true;',
+              tag: `Removed index ${rawIdx}`,
+              text: `Removed ${before[rawIdx]}. New tail is ${list[list.length - 1]}.`,
+              vals: list,
+              found: list.length - 1,
+              ret: 'true',
+            }));
+          } else {
+            for (let i = 0; i < rawIdx; i++) {
+              out.push(snapshot({
+                phase: 'removeAt · Traverse to Predecessor',
+                code: i === 0 ? 'let curr = this.head;' : 'curr = curr.next;',
+                tag: `At index ${i}`,
+                text: `Walk to index ${rawIdx - 1} (${before[rawIdx - 1]}), the node right before index ${rawIdx}.`,
+                vals: before,
+                prev: i,
+              }));
+            }
+            out.push(snapshot({
+              phase: 'removeAt · Bypass Node',
+              code: 'curr.next = curr.next.next; this.length--;',
+              tag: `Bypass ${before[rawIdx]}`,
+              text: `Bypass node ${before[rawIdx]} by pointing ${before[rawIdx - 1]}.next directly to ${before[rawIdx + 1]}.`,
+              vals: before,
+              prev: rawIdx - 1,
+              removing: rawIdx,
+              bypassFrom: rawIdx - 1,
+            }));
+            list = [...before.slice(0, rawIdx), ...before.slice(rawIdx + 1)];
+            out.push(snapshot({
+              phase: 'removeAt · Complete',
+              code: 'return true;',
+              tag: `Size is now ${list.length}`,
+              text: `Removed ${before[rawIdx]} at index ${rawIdx}.`,
+              vals: list,
+              ret: 'true',
+            }));
+          }
+        } else if (op === 'removeValue') {
+          if (before.length === 0) {
+            out.push(snapshot({
+              phase: 'removeValue · Empty List',
+              code: 'if (!this.head) return false;',
+              tag: 'Empty guard',
+              text: `List is empty, so removeValue(${rawVal}) returns false.`,
+              vals: before,
+              ret: 'false',
+            }));
+          } else if (before[0] === rawVal) {
+            out.push(snapshot({
+              phase: 'removeValue · Match at Head',
+              code: 'if (this.head.value === value) return this.removeFirst();',
+              tag: 'Head matches',
+              text: `Head (${before[0]}) matches ${rawVal}, so removeFirst() handles it.`,
+              vals: before,
+              removing: 0,
+            }));
+            list = before.slice(1);
+            out.push(snapshot({
+              phase: 'removeValue · Complete',
+              code: 'return true;',
+              tag: 'Removed first match',
+              text: `Removed ${rawVal}. Size is now ${list.length}.`,
+              vals: list,
+              ret: 'true',
+            }));
+          } else {
+            let matchIdx = -1;
+            for (let i = 1; i < before.length; i++) {
+              const matched = before[i] === rawVal;
+              out.push(snapshot({
+                phase: matched ? 'removeValue · Found Match' : 'removeValue · Search',
+                code: matched
+                  ? `// curr.value === ${rawVal}`
+                  : `prev = curr; curr = curr.next;`,
+                tag: matched ? `Matched at index ${i}` : `Checking index ${i}`,
+                text: matched
+                  ? `Found ${rawVal} at index ${i} with prev at ${before[i - 1]}.`
+                  : `${before[i]} !== ${rawVal}, advance prev and curr.`,
+                vals: before,
+                prev: i - 1,
+                curr: matched ? null : i,
+                removing: matched ? i : null,
+                bypassFrom: matched ? i - 1 : null,
+              }));
+              if (matched) {
+                matchIdx = i;
+                break;
+              }
+            }
+            if (matchIdx === -1) {
+              out.push(snapshot({
+                phase: 'removeValue · Not Found',
+                code: 'return false;',
+                tag: 'Value absent',
+                text: `${rawVal} is not in the list, so removeValue returns false.`,
+                vals: before,
+                curr: before.length,
+                ret: 'false',
+              }));
+            } else {
+              list = [...before.slice(0, matchIdx), ...before.slice(matchIdx + 1)];
+              out.push(snapshot({
+                phase: 'removeValue · Complete',
+                code: matchIdx === before.length - 1
+                  ? 'prev.next = null; this.tail = prev; this.length--; return true;'
+                  : 'prev.next = curr.next; this.length--; return true;',
+                tag: `Size is now ${list.length}`,
+                text: `Unlinked ${rawVal}${matchIdx === before.length - 1 ? ' and updated tail' : ''}. Size is now ${list.length}.`,
+                vals: list,
+                ret: 'true',
+              }));
+            }
+          }
+        }
+
+        steps = out;
+        currentStep = 0;
+        render();
+        if (steps.length > 1) {
+          startPlay();
+        }
+      }
+
+      function startPlay() {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        stopPlay();
+        playBtn.textContent = 'Pause';
+        timerId = setInterval(() => {
+          if (currentStep < steps.length - 1) {
+            currentStep++;
+            render();
+          } else {
+            stopPlay();
+          }
+        }, 1150);
+      }
+
+      function svgEl(tag, attrs = {}, textContent) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, String(v));
+        }
+        if (textContent !== undefined) el.textContent = textContent;
+        return el;
+      }
+
+      function renderDiagram(step) {
+        diagram.replaceChildren();
+        const vals = step.vals;
+        const n = vals.length;
+
+        const nodeW = 126;
+        const nodeH = 64;
+        const nullW = 70;
+        const nullH = 52;
+        const gap = 42;
+        const padX = 28;
+        const topY = step.floatingNode ? 132 : 84;
+        const cy = topY + nodeH / 2;
+
+        const boxes = new Map();
+        let x = padX;
+
+        if (n === 0 && !step.floatingNode) {
+          boxes.set(0, { x: 240, y: cy - nullH / 2, w: nullW, h: nullH, type: 'null' });
+        } else {
+          for (let i = 0; i < n; i++) {
+            boxes.set(i, { x, y: topY, w: nodeW, h: nodeH, type: 'node', val: vals[i] });
+            x += nodeW + gap;
+          }
+          boxes.set(n, { x, y: cy - nullH / 2, w: nullW, h: nullH, type: 'null' });
+        }
+
+        const totalW = Math.max(560, (n === 0 && !step.floatingNode ? 560 : x + nullW + padX));
+        const totalH = topY + nodeH + 90;
+
+        diagram.setAttribute('viewBox', `0 0 ${totalW} ${totalH}`);
+        diagram.setAttribute('aria-label', `Linked list [${vals.join(', ')}]: ${step.phase}`);
+
+        const defs = svgEl('defs');
+        const addMarker = (id, color) => {
+          const m = svgEl('marker', {
+            id,
+            viewBox: '0 0 10 10',
+            refX: '7',
+            refY: '5',
+            markerWidth: '6',
+            markerHeight: '6',
+            orient: 'auto-start-reverse',
+          });
+          m.appendChild(svgEl('path', {
+            d: 'M 2 1.5 L 8 5 L 2 8.5',
+            fill: 'none',
+            stroke: color,
+            'stroke-width': '1.8',
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round',
+          }));
+          defs.appendChild(m);
+        };
+        addMarker('arrow-muted', '#9ca3af');
+        addMarker('arrow-blue', '#60a5fa');
+        addMarker('arrow-green', '#4ade80');
+        addMarker('arrow-rose', '#fb7185');
+        addMarker('arrow-amber', '#fbbf24');
+        diagram.appendChild(defs);
+
+        // Draw null box
+        const nullBox = boxes.get(n);
+        if (nullBox) {
+          diagram.appendChild(svgEl('rect', {
+            x: nullBox.x,
+            y: nullBox.y,
+            width: nullBox.w,
+            height: nullBox.h,
+            rx: nullBox.h / 2,
+            fill: 'rgba(255,255,255,0.015)',
+            stroke: '#363c4a',
+            'stroke-width': '1.5',
+            'stroke-dasharray': '4 4',
+          }));
+          diagram.appendChild(svgEl('text', {
+            x: nullBox.x + nullBox.w / 2,
+            y: nullBox.y + nullBox.h / 2 + 5,
+            'text-anchor': 'middle',
+            fill: '#7d8596',
+            'font-family': 'Georgia, serif',
+            'font-style': 'italic',
+            'font-size': '15',
+          }, 'null'));
+        }
+
+        // Draw nodes
+        for (let i = 0; i < n; i++) {
+          const b = boxes.get(i);
+          const isCurr = step.curr === i;
+          const isFound = step.found === i;
+          const isRemoving = step.removing === i;
+          const isPrev = step.prev === i;
+
+          let fill = '#14171f';
+          let stroke = '#4a5162';
+          let strokeW = '1.5';
+          if (isRemoving) {
+            fill = '#31121d';
+            stroke = '#fb7185';
+            strokeW = '2.2';
+          } else if (isFound) {
+            fill = '#102b1c';
+            stroke = '#4ade80';
+            strokeW = '2.2';
+          } else if (isCurr) {
+            fill = '#182956';
+            stroke = '#60a5fa';
+            strokeW = '2.2';
+          } else if (isPrev) {
+            fill = '#182133';
+            stroke = '#64748b';
+            strokeW = '1.8';
+          }
+
+          const g = svgEl('g');
+          g.appendChild(svgEl('rect', {
+            x: b.x,
+            y: b.y,
+            width: b.w,
+            height: b.h,
+            rx: '22',
+            fill,
+            stroke,
+            'stroke-width': strokeW,
+          }));
+
+          // Index label inside top corner
+          g.appendChild(svgEl('text', {
+            x: b.x + 14,
+            y: b.y + 15,
+            fill: '#64748b',
+            'font-family': 'ui-monospace, Menlo, monospace',
+            'font-size': '10',
+          }, `[${i}]`));
+
+          const midX = b.x + b.w * 0.56;
+          g.appendChild(svgEl('line', {
+            x1: midX,
+            y1: b.y + 10,
+            x2: midX,
+            y2: b.y + b.h - 10,
+            stroke: '#2d323e',
+            'stroke-width': '1.2',
+          }));
+
+          const valX = b.x + (b.w * 0.56) / 2;
+          g.appendChild(svgEl('text', {
+            x: valX,
+            y: b.y + 34,
+            'text-anchor': 'middle',
+            fill: '#ffffff',
+            'font-family': 'ui-monospace, Menlo, monospace',
+            'font-size': '17',
+            'font-weight': '600',
+          }, String(b.val)));
+
+          g.appendChild(svgEl('text', {
+            x: valX,
+            y: b.y + 52,
+            'text-anchor': 'middle',
+            fill: '#7b8394',
+            'font-family': 'ui-monospace, Menlo, monospace',
+            'font-size': '11',
+          }, 'val'));
+
+          const dotX = midX + (b.w * 0.44) / 2;
+          g.appendChild(svgEl('circle', {
+            cx: dotX,
+            cy: b.y + 25,
+            r: '3',
+            fill: '#d1d5db',
+          }));
+          g.appendChild(svgEl('text', {
+            x: dotX,
+            y: b.y + 52,
+            'text-anchor': 'middle',
+            fill: '#7b8394',
+            'font-family': 'ui-monospace, Menlo, monospace',
+            'font-size': '11',
+          }, '.next'));
+
+          diagram.appendChild(g);
+        }
+
+        // Draw .next arrows
+        for (let i = 0; i < n; i++) {
+          const fromBox = boxes.get(i);
+          const toBox = boxes.get(i + 1);
+          if (!fromBox || !toBox) continue;
+
+          if (step.bypassFrom === i && boxes.get(i + 2)) {
+            // Draw curved bypass arrow over removed node
+            const targetBox = boxes.get(i + 2);
+            const sx = fromBox.x + fromBox.w / 2;
+            const sy = fromBox.y - 4;
+            const ex = targetBox.x + targetBox.w / 2;
+            const ey = targetBox.y - 4;
+            const ctrlY = fromBox.y - 44;
+            diagram.appendChild(svgEl('path', {
+              d: `M ${sx} ${sy} Q ${(sx + ex) / 2} ${ctrlY} ${ex} ${ey}`,
+              fill: 'none',
+              stroke: '#fb7185',
+              'stroke-width': '2',
+              'marker-end': 'url(#arrow-rose)',
+            }));
+          }
+
+          const dimmed = step.bypassFrom === i || step.removing === i;
+          diagram.appendChild(svgEl('line', {
+            x1: fromBox.x + fromBox.w + 4,
+            y1: cy,
+            x2: toBox.x - 6,
+            y2: cy,
+            stroke: dimmed ? '#475569' : '#9ca3af',
+            'stroke-width': '1.6',
+            'stroke-dasharray': '3 4',
+            'marker-end': 'url(#arrow-muted)',
+          }));
+        }
+
+        // Draw floating newNode during Create steps
+        if (step.floatingNode) {
+          const fn = step.floatingNode;
+          let fx = padX + fn.slot * (nodeW + gap);
+          fx = Math.max(padX, Math.min(fx, totalW - nodeW - padX));
+          const fy = 18;
+
+          diagram.appendChild(svgEl('rect', {
+            x: fx,
+            y: fy,
+            width: nodeW,
+            height: 54,
+            rx: '20',
+            fill: '#0f291a',
+            stroke: '#4ade80',
+            'stroke-width': '2',
+          }));
+          diagram.appendChild(svgEl('text', {
+            x: fx + nodeW / 2,
+            y: fy + 24,
+            'text-anchor': 'middle',
+            fill: '#86efac',
+            'font-family': 'ui-monospace, Menlo, monospace',
+            'font-size': '15',
+            'font-weight': '600',
+          }, String(fn.val)));
+          diagram.appendChild(svgEl('text', {
+            x: fx + nodeW / 2,
+            y: fy + 42,
+            'text-anchor': 'middle',
+            fill: '#4ade80',
+            'font-family': 'ui-monospace, Menlo, monospace',
+            'font-size': '11',
+          }, 'newNode'));
+
+          if (fn.linkTo !== null && boxes.get(fn.linkTo)) {
+            const tb = boxes.get(fn.linkTo);
+            diagram.appendChild(svgEl('line', {
+              x1: fx + nodeW / 2,
+              y1: fy + 56,
+              x2: tb.x + tb.w / 2,
+              y2: tb.y - 6,
+              stroke: '#4ade80',
+              'stroke-width': '1.8',
+              'stroke-dasharray': '3 3',
+              'marker-end': 'url(#arrow-green)',
+            }));
+          }
+        }
+
+        // Pointer badge helper
+        const drawPointerBadge = (label, cx, position, style) => {
+          const pillW = Math.max(52, label.length * 9.5 + 22);
+          const pillH = 26;
+          const pillX = cx - pillW / 2;
+
+          if (position === 'top') {
+            const pillY = step.floatingNode ? 84 : 18;
+            const arrowY1 = pillY + pillH + 3;
+            const arrowY2 = topY - 10;
+
+            diagram.appendChild(svgEl('rect', {
+              x: pillX,
+              y: pillY,
+              width: pillW,
+              height: pillH,
+              rx: pillH / 2,
+              fill: style.bg,
+              stroke: style.border,
+              'stroke-width': '1.5',
+            }));
+            diagram.appendChild(svgEl('text', {
+              x: cx,
+              y: pillY + 17,
+              'text-anchor': 'middle',
+              fill: style.text,
+              'font-family': 'ui-monospace, Menlo, monospace',
+              'font-size': '12.5',
+              'font-weight': '600',
+            }, label));
+            diagram.appendChild(svgEl('line', {
+              x1: cx,
+              y1: arrowY1,
+              x2: cx,
+              y2: arrowY2,
+              stroke: style.arrow,
+              'stroke-width': '1.5',
+              'stroke-dasharray': '2 3',
+              'marker-end': style.marker,
+            }));
+          } else {
+            const pillY = topY + nodeH + 40;
+            const arrowY1 = pillY - 3;
+            const arrowY2 = topY + nodeH + 11;
+
+            diagram.appendChild(svgEl('rect', {
+              x: pillX,
+              y: pillY,
+              width: pillW,
+              height: pillH,
+              rx: pillH / 2,
+              fill: style.bg,
+              stroke: style.border,
+              'stroke-width': '1.4',
+            }));
+            diagram.appendChild(svgEl('text', {
+              x: cx,
+              y: pillY + 17,
+              'text-anchor': 'middle',
+              fill: style.text,
+              'font-family': 'ui-monospace, Menlo, monospace',
+              'font-size': '12.5',
+              'font-weight': '500',
+            }, label));
+            diagram.appendChild(svgEl('line', {
+              x1: cx,
+              y1: arrowY1,
+              x2: cx,
+              y2: arrowY2,
+              stroke: style.arrow,
+              'stroke-width': '1.5',
+              'stroke-dasharray': '2 3',
+              'marker-end': style.marker,
+            }));
+          }
+        };
+
+        const STYLES = {
+          prev: { bg: '#0f291a', border: '#4ade80', text: '#86efac', arrow: '#4ade80', marker: 'url(#arrow-green)' },
+          curr: { bg: '#16284c', border: '#60a5fa', text: '#dbeafe', arrow: '#60a5fa', marker: 'url(#arrow-blue)' },
+          found: { bg: '#2e200a', border: '#fbbf24', text: '#fde68a', arrow: '#fbbf24', marker: 'url(#arrow-amber)' },
+          remove: { bg: '#31121d', border: '#fb7185', text: '#fecdd3', arrow: '#fb7185', marker: 'url(#arrow-rose)' },
+          head: { bg: '#1a1d26', border: '#6b7280', text: '#e5e7eb', arrow: '#9ca3af', marker: 'url(#arrow-muted)' },
+          tail: { bg: '#14171f', border: '#3b4252', text: '#9ca3af', arrow: '#6b7280', marker: 'url(#arrow-muted)' },
+        };
+
+        if (!step.floatingNode) {
+          const topGroups = new Map();
+          const addTop = (slot, name) => {
+            if (slot === undefined || slot === null) return;
+            if (!topGroups.has(slot)) topGroups.set(slot, []);
+            topGroups.get(slot).push(name);
+          };
+          addTop(step.prev, 'prev');
+          addTop(step.curr, 'curr');
+          addTop(step.found, 'found');
+          addTop(step.removing, 'remove');
+
+          for (const [slot, names] of topGroups.entries()) {
+            const box = boxes.get(slot);
+            if (!box) continue;
+            const center = box.x + box.w / 2;
+            const spacing = 72;
+            names.forEach((name, idx) => {
+              const offset = (idx - (names.length - 1) / 2) * spacing;
+              drawPointerBadge(name, center + offset, 'top', STYLES[name]);
+            });
+          }
+        }
+
+        const bottomGroups = new Map();
+        const addBottom = (slot, name) => {
+          if (slot === undefined || slot === null) return;
+          if (!bottomGroups.has(slot)) bottomGroups.set(slot, []);
+          bottomGroups.get(slot).push(name);
+        };
+        addBottom(step.head, 'head');
+        addBottom(step.tail, 'tail');
+
+        for (const [slot, names] of bottomGroups.entries()) {
+          const box = boxes.get(slot);
+          if (!box) continue;
+          const center = box.x + box.w / 2;
+          const spacing = 72;
+          names.forEach((name, idx) => {
+            const offset = (idx - (names.length - 1) / 2) * spacing;
+            drawPointerBadge(name, center + offset, 'bottom', STYLES[name]);
+          });
+        }
+      }
+
+      function renderDots() {
+        stepDots.replaceChildren();
+        steps.forEach((_, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'step-dot';
+          btn.textContent = String(idx);
+          btn.setAttribute('aria-label', `Go to step ${idx + 1} of ${steps.length}`);
+          if (idx === currentStep) btn.setAttribute('aria-current', 'step');
+          btn.addEventListener('click', () => {
+            stopPlay();
+            currentStep = idx;
+            render();
+          });
+          stepDots.appendChild(btn);
+        });
+      }
+
+      function render() {
+        const step = steps[currentStep];
+        phaseBadge.textContent = step.phase;
+        metaSize.textContent = String(step.vals.length);
+        metaHead.textContent = step.vals.length ? String(step.vals[0]) : 'null';
+        metaTail.textContent = step.vals.length ? String(step.vals[step.vals.length - 1]) : 'null';
+        metaReturn.textContent = step.ret;
+
+        codePill.textContent = step.code;
+        actionTag.textContent = step.tag;
+        explainText.textContent = step.text;
+        stepCounter.textContent = `Step ${currentStep + 1} of ${steps.length}`;
+
+        prevBtn.disabled = currentStep === 0;
+        nextBtn.disabled = currentStep === steps.length - 1;
+        playBtn.disabled = steps.length <= 1;
+
+        renderDiagram(step);
+        renderDots();
+      }
+
+      document.querySelectorAll('[data-op]').forEach((btn) => {
+        btn.addEventListener('click', () => runOperation(btn.getAttribute('data-op')));
+      });
+
+      clearBtn.addEventListener('click', () => {
+        stopPlay();
+        list = [];
+        steps = makeIdleSteps(list, 'clear()', 'this.head = null; this.tail = null; this.length = 0;', 'O(1) wipe', 'Cleared all nodes. Head and tail are null, size is 0.', 'void');
+        currentStep = 0;
+        render();
+      });
+
+      sampleBtn.addEventListener('click', () => {
+        stopPlay();
+        list = [10, 20, 30];
+        steps = makeIdleSteps(list, 'Reset Sample', 'new LinkedList([10, 20, 30])', 'Ready', 'Reset to [10, 20, 30]. Pick any CRUD operation above to animate it step by step.');
+        currentStep = 0;
+        render();
+      });
+
+      prevBtn.addEventListener('click', () => {
+        stopPlay();
+        if (currentStep > 0) {
+          currentStep--;
+          render();
+        }
+      });
+
+      nextBtn.addEventListener('click', () => {
+        stopPlay();
+        if (currentStep < steps.length - 1) {
+          currentStep++;
+          render();
+        }
+      });
+
+      playBtn.addEventListener('click', () => {
+        if (timerId !== null) {
+          stopPlay();
+        } else {
+          if (currentStep >= steps.length - 1) currentStep = 0;
+          render();
+          startPlay();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+        if (e.key === 'ArrowLeft' && currentStep > 0) {
+          stopPlay();
+          currentStep--;
+          render();
+        } else if (e.key === 'ArrowRight' && currentStep < steps.length - 1) {
+          stopPlay();
+          currentStep++;
+          render();
+        }
+      });
+
+      steps = makeIdleSteps(list);
+      render();
+    })();
+  </script>
+</body>
+</html>

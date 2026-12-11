@@ -1,6 +1,6 @@
 # Linked List Reversal — Interview Follow-Ups & Variations
 
-> Prerequisite: Master the in-place iterative pointer approach in [reverse-pointer-approach.md](./reverse-pointer-approach.md) (implemented in [`linkedList.ts`](./linkedList.ts)) first.
+> Prerequisite: Master the in-place iterative pointer approach in [reverse-pointer-approach.md](./reverse-pointer-approach.md) (implemented in [`reversePointer.ts`](./reversePointer.ts)) first.
 
 Once you nail the standard **iterative 3-pointer approach** ($O(n)$ time, $O(1)$ space), interviewers typically pivot to three other variations or approaches to test whether you understand recursion, pointer manipulation, and problem constraints:
 

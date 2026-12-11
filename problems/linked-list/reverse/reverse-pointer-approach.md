@@ -1,6 +1,6 @@
 # Linked List Reversal (`reverse()`) — Tier-1 Interview Explanation Guide
 
-This note maps directly to `reverse()` in [`linkedList.ts`](./linkedList.ts) and gives you a clear, structured way to explain it in Tier-1 (Google, Meta, Amazon, etc.) coding interviews.
+This note maps directly to `reverse()` in [`reversePointer.ts`](./reversePointer.ts) (and [`linkedList.ts`](../crud/linkedList.ts)) and gives you a clear, structured way to explain it in Tier-1 (Google, Meta, Amazon, etc.) coding interviews.
 
 ---
 
