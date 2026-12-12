@@ -82,7 +82,7 @@ export class LinkedList<T> {
                 this.tail = tail;
             }
         }
-        
+
         if(leftPreviousNode !== null) {
            leftPreviousNode.next = prev; 
         } else {
@@ -98,6 +98,7 @@ list.append(30);
 list.append(40);
 list.append(50);
 list.append(60);
+list.append(70);
 console.log("before reverse :");
 list.print();
 list.reverseInBetween(2, 5);
