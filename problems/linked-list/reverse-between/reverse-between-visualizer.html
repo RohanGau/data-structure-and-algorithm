@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Reverse Linked List II (reverseInBetween) Visualizer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-canvas: #0b0c10;
+      --bg-card: #12141a;
+      --bg-stage: #0d0f13;
+      --bg-pill: #181b22;
+      --border-subtle: #232734;
+      --border-strong: #343a4d;
+      --text-primary: #eef1f6;
+      --text-secondary: #c5cbd6;
+      --text-muted: #8b93a5;
+      --blue-solid: #26438e;
+      --blue-solid-hover: #3053ad;
+      --blue-outline: #60a5fa;
+      --blue-pill-bg: #16284c;
+      --blue-pill-text: #9cc4ff;
+      --green-border: #4ade80;
+      --green-bg: #0f291a;
+      --green-text: #86efac;
+      --amber-border: #fbbf24;
+      --amber-bg: #2b2108;
+      --amber-text: #fde68a;
+      --lavender-border: #c084fc;
+      --lavender-bg: #26183a;
+      --lavender-text: #e9d5ff;
+      --rose-border: #fb7185;
+      --rose-bg: #31121d;
+      --rose-text: #fecdd3;
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-pill: 999px;
+      --target-size: 36px;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-serif: Georgia, "Times New Roman", Times, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    @media (pointer: coarse) { :root { --target-size: 44px; } }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; min-block-size: 100dvh; background-color: var(--bg-canvas); color: var(--text-primary);
+      font-family: var(--font-sans); line-height: 1.5; overflow-wrap: break-word;
+      display: grid; place-items: center; padding: clamp(12px, 3vw, 28px);
+    }
+    main {
+      inline-size: min(100%, 1060px); background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle); border-radius: var(--radius-lg);
+      padding: clamp(14px, 2.5vw, 24px); display: flex; flex-direction: column; gap: 15px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .title-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-inline-size: 0; }
+    h1 { margin: 0; font-size: clamp(0.95rem, 1.5vw, 1.05rem); font-weight: 600; color: var(--text-muted); text-wrap: balance; }
+    .phase-badge {
+      display: inline-flex; align-items: center; padding: 6px 14px; border-radius: var(--radius-pill);
+      background-color: var(--bg-pill); border: 1px solid var(--border-subtle);
+      font-family: var(--font-serif); font-weight: 700; font-size: clamp(0.9rem, 1.8vw, 1rem);
+    }
+    .phase-badge[data-kind="find"]   { border-color: var(--amber-border); color: var(--amber-text); }
+    .phase-badge[data-kind="cut"]    { border-color: var(--rose-border); color: var(--rose-text); }
+    .phase-badge[data-kind="rev"]    { border-color: var(--blue-outline); }
+    .phase-badge[data-kind="stitch"] { border-color: var(--green-border); color: var(--green-text); }
+    .step-counter { font-family: var(--font-mono); font-size: 0.9rem; color: var(--text-muted); }
+    .stage-panel, .explain-panel {
+      background-color: var(--bg-stage); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: clamp(12px, 2vw, 18px);
+    }
+    .diagram-scroll { overflow-x: auto; overflow-y: hidden; scrollbar-color: var(--border-strong) var(--bg-stage); scrollbar-width: thin; border-radius: 10px; }
+    .diagram-scroll:focus-visible { outline: 2px solid var(--blue-outline); outline-offset: 4px; }
+    #diagram { display: block; inline-size: 100%; min-inline-size: 640px; block-size: auto; user-select: none; }
+    .explain-panel { display: flex; flex-direction: column; gap: 10px; }
+    .explain-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .code-pill {
+      display: inline-block; font-family: var(--font-mono); font-size: clamp(0.8rem, 1.6vw, 0.94rem);
+      color: var(--blue-pill-text); background-color: var(--blue-pill-bg);
+      border: 1.5px solid var(--blue-outline); border-radius: var(--radius-pill); padding: 6px 16px; overflow-wrap: anywhere;
+    }
+    .action-tag { font-family: var(--font-mono); font-size: 0.84rem; color: var(--text-muted); }
+    .explain-text { margin: 0; font-family: var(--font-serif); font-size: clamp(0.95rem, 1.8vw, 1.04rem); color: var(--text-secondary); text-wrap: pretty; }
+    .controls-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .nav-buttons, .presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button {
+      font: inherit; cursor: pointer; border-radius: var(--radius-pill);
+      min-block-size: var(--target-size); min-inline-size: var(--target-size);
+      padding: 6px 16px; border: 1px solid var(--border-strong);
+      background-color: var(--bg-pill); color: var(--text-primary); font-size: 0.88rem; font-weight: 500;
+    }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--blue-outline); outline-offset: 2px; }
+    button.primary { background-color: var(--blue-solid); border-color: #3f66c7; color: #fff; }
+    button.primary:hover:not(:disabled) { background-color: var(--blue-solid-hover); }
+    button.secondary:hover:not(:disabled) { background-color: #202531; border-color: #4b546d; }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    .step-dots { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .step-dot {
+      padding: 0 10px; inline-size: var(--target-size); block-size: var(--target-size); border-radius: 50%;
+      font-family: var(--font-mono); font-size: 0.84rem; display: inline-flex; align-items: center; justify-content: center;
+      background-color: var(--bg-stage); border: 1px solid var(--border-subtle); color: var(--text-muted);
+    }
+    .step-dot[aria-current="step"] { background-color: var(--blue-solid); border: 2px solid var(--blue-outline); color: #fff; font-weight: 700; }
+    .custom-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      padding-block-start: 10px; border-block-start: 1px solid var(--border-subtle); font-size: 0.84rem; color: var(--text-muted);
+    }
+    .custom-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .custom-form label { font-family: var(--font-mono); color: var(--text-secondary); }
+    .custom-form input {
+      min-block-size: var(--target-size); padding: 6px 12px; border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong); background-color: var(--bg-stage); color: var(--text-primary);
+      font-family: var(--font-mono); font-size: 0.86rem;
+    }
+    #list-input { inline-size: min(210px, 55vw); }
+    #left-input, #right-input { inline-size: 68px; }
+    .hint-text { font-family: var(--font-mono); font-size: 0.8rem; }
+    @media (max-width: 640px) { .controls-row { flex-direction: column; align-items: stretch; } .nav-buttons { justify-content: space-between; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="top-bar">
+      <div class="title-group">
+        <span id="phase-badge" class="phase-badge" data-kind="find">Initial Setup</span>
+        <h1>Linked List <code>reverseInBetween(left, right)</code></h1>
+      </div>
+      <span id="step-counter" class="step-counter">Step 1 of 1</span>
+    </header>
+
+    <section class="stage-panel" aria-label="Pointer diagram">
+      <div class="diagram-scroll" tabindex="0" role="region" aria-label="Sublist reversal diagram">
+        <svg id="diagram" role="img" aria-label="Reverse in between linked list diagram" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </section>
+
+    <section class="explain-panel" aria-live="polite" aria-atomic="true">
+      <div class="explain-head">
+        <code id="code-pill" class="code-pill"></code>
+        <span id="action-tag" class="action-tag"></span>
+      </div>
+      <p id="explain-text" class="explain-text"></p>
+    </section>
+
+    <nav class="controls-row" aria-label="Step navigation">
+      <div class="nav-buttons">
+        <button id="prev-btn" class="primary" type="button">Previous</button>
+        <button id="next-btn" class="primary" type="button">Next Step</button>
+        <button id="play-btn" class="secondary" type="button">Play</button>
+        <button id="reset-btn" class="secondary" type="button">Reset</button>
+      </div>
+      <div class="presets">
+        <button class="secondary preset-btn" data-vals="10, 20, 30, 40, 50, 60" data-l="2" data-r="5" type="button">Middle (2..5)</button>
+        <button class="secondary preset-btn" data-vals="10, 20, 30, 40, 50" data-l="1" data-r="3" type="button">From Head (1..3)</button>
+        <button class="secondary preset-btn" data-vals="10, 20, 30, 40" data-l="2" data-r="4" type="button">To Tail (2..4)</button>
+        <button class="secondary preset-btn" data-vals="10, 20, 30, 40" data-l="1" data-r="4" type="button">Full (1..4)</button>
+      </div>
+    </nav>
+
+    <div id="step-dots" class="step-dots" role="group" aria-label="Jump to step"></div>
+
+    <footer class="custom-bar">
+      <form id="custom-form" class="custom-form">
+        <label for="list-input">List:</label>
+        <input id="list-input" type="text" value="10, 20, 30, 40, 50, 60">
+        <label for="left-input">left:</label>
+        <input id="left-input" type="number" value="2" min="1">
+        <label for="right-input">right:</label>
+        <input id="right-input" type="number" value="5" min="1">
+        <button class="secondary" type="submit">Apply</button>
+      </form>
+      <span class="hint-text">Tip: Left / Right keys to step (1–7 nodes)</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const phaseBadge = document.getElementById('phase-badge');
+      const stepCounter = document.getElementById('step-counter');
+      const diagram = document.getElementById('diagram');
+      const codePill = document.getElementById('code-pill');
+      const actionTag = document.getElementById('action-tag');
+      const explainText = document.getElementById('explain-text');
+      const prevBtn = document.getElementById('prev-btn');
+      const nextBtn = document.getElementById('next-btn');
+      const playBtn = document.getElementById('play-btn');
+      const resetBtn = document.getElementById('reset-btn');
+      const stepDots = document.getElementById('step-dots');
+      const customForm = document.getElementById('custom-form');
+      const listInput = document.getElementById('list-input');
+      const leftInput = document.getElementById('left-input');
+      const rightInput = document.getElementById('right-input');
+
+      let values = [10, 20, 30, 40, 50, 60];
+      let leftPos = 2;
+      let rightPos = 5;
+      let steps = [];
+      let currentStep = 0;
+      let timerId = null;
+
+      function stopPlay() {
+        if (timerId !== null) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+        playBtn.textContent = 'Play';
+      }
+
+      function buildSteps(vals, L, R) {
+        const n = vals.length;
+        const out = [];
+        const links = vals.map((_, i) => (i + 1 < n ? i + 1 : null));
+
+        if (n < 2 || L < 1 || R > n || L >= R) {
+          out.push({
+            kind: 'find', phase: 'Guard · No-op',
+            code: `if (left < 1 || right > ${n} || left >= right) return;`,
+            tag: 'Nothing to reverse',
+            text: `List length is ${n} with left=${L}, right=${R}. The guard returns immediately without changing any links.`,
+            links: [...links], top: {}, bottom: { head: n ? 0 : null, tail: n ? n - 1 : null },
+            range: null, changed: null,
+          });
+          return out;
+        }
+
+        const lIdx = L - 1;
+        const rIdx = R - 1;
+        const leftPrevIdx = lIdx > 0 ? lIdx - 1 : null;
+        const rightNextIdx = rIdx + 1 < n ? rIdx + 1 : null;
+
+        const chain = (start) => {
+          const seq = [];
+          let c = start;
+          let guard = 0;
+          while (c !== null && guard <= n) {
+            seq.push(vals[c]);
+            c = links[c];
+            guard++;
+          }
+          seq.push('null');
+          return seq.join(' → ');
+        };
+
+        out.push({
+          kind: 'find', phase: 'Phase 1 · Locate Boundaries',
+          code: `let curr = this.head; let i = 1; // target [${L}..${R}]`,
+          tag: 'Walk from head',
+          text: `Start at position 1 (${vals[0]}) to find leftPreviousNode, leftNode (pos ${L}), and rightNextNode (after pos ${R}).`,
+          links: [...links], top: { curr: 0 }, bottom: { head: 0, tail: n - 1 },
+          range: [lIdx, rIdx], changed: null,
+        });
+
+        for (let i = 0; i <= rIdx; i++) {
+          const pos = i + 1;
+          const top = { curr: i };
+          if (i >= lIdx) top.leftNode = lIdx;
+          if (i >= lIdx && leftPrevIdx !== null) top.leftPrev = leftPrevIdx;
+
+          if (pos === L) {
+            out.push({
+              kind: 'find', phase: `Phase 1 · Found left (pos ${L})`,
+              code: `leftPreviousNode = ${leftPrevIdx === null ? 'null' : vals[leftPrevIdx]}; leftNode = ${vals[lIdx]};`,
+              tag: `leftNode = ${vals[lIdx]}`,
+              text: `At position ${L} (${vals[lIdx]}): save leftPreviousNode (${leftPrevIdx === null ? 'null' : vals[leftPrevIdx]}) and leftNode (${vals[lIdx]}).`,
+              links: [...links], top, bottom: { head: 0, tail: n - 1 },
+              range: [lIdx, rIdx], changed: null,
+            });
+          } else if (pos === R) {
+            links[rIdx] = null;
+            top.rightNext = rightNextIdx === null ? n : rightNextIdx;
+            out.push({
+              kind: 'cut', phase: `Phase 1 · Cut at right (pos ${R})`,
+              code: `rightNextNode = ${rightNextIdx === null ? 'null' : vals[rightNextIdx]}; curr.next = null;`,
+              tag: 'Isolate sublist',
+              text: `At position ${R} (${vals[rIdx]}): save rightNextNode (${rightNextIdx === null ? 'null' : vals[rightNextIdx]}) and cut ${vals[rIdx]}.next = null so the sublist can be reversed cleanly.`,
+              links: [...links], top, bottom: { head: 0, tail: n - 1 },
+              range: [lIdx, rIdx], changed: rIdx,
+            });
+          } else {
+            out.push({
+              kind: 'find', phase: `Phase 1 · Scan pos ${pos}`,
+              code: `i++; prev = curr; curr = curr.next; // pos ${pos}`,
+              tag: pos < L ? `Searching for left (${L})` : `Scanning toward right (${R})`,
+              text: `Position ${pos} (${vals[i]}). Keep advancing curr forward.`,
+              links: [...links], top, bottom: { head: 0, tail: n - 1 },
+              range: [lIdx, rIdx], changed: null,
+            });
+          }
+        }
+
+        // Phase 2: reverse [lIdx..rIdx]
+        let prev = null;
+        let curr = lIdx;
+        out.push({
+          kind: 'rev', phase: 'Phase 2 · Reverse Isolated Sublist',
+          code: `prev = null; let tail = leftNode; curr = leftNode;`,
+          tag: `Sublist ${vals.slice(lIdx, rIdx + 1).join(' → ')}`,
+          text: `Keep tail anchored on leftNode (${vals[lIdx]})—it will become the end of the reversed segment.`,
+          links: [...links],
+          top: { leftPrev: leftPrevIdx, curr, rightNext: rightNextIdx === null ? n : rightNextIdx },
+          bottom: { head: 0, subTail: lIdx, tail: n - 1 },
+          range: [lIdx, rIdx], changed: null,
+        });
+
+        while (curr !== null) {
+          const next = links[curr];
+          links[curr] = prev;
+          out.push({
+            kind: 'rev', phase: `Phase 2 · Flip ${vals[curr]}.next`,
+            code: `curr.next = ${prev === null ? 'null' : vals[prev]}; prev = ${vals[curr]}; curr = ${next === null ? 'null' : vals[next]};`,
+            tag: `Reversing [${L}..${R}]`,
+            text: `Point ${vals[curr]}.next backward to ${prev === null ? 'null' : vals[prev]}, then advance prev=${vals[curr]} and curr=${next === null ? 'null' : vals[next]}.`,
+            links: [...links],
+            top: { leftPrev: leftPrevIdx, prev: curr, curr: next === null ? null : next, rightNext: rightNextIdx === null ? n : rightNextIdx },
+            bottom: { head: 0, subTail: lIdx, tail: n - 1 },
+            range: [lIdx, rIdx], changed: curr,
+          });
+          prev = curr;
+          curr = next;
+        }
+
+        // Phase 3: stitch tail.next = rightNextNode
+        links[lIdx] = rightNextIdx;
+        const newTailIdx = rightNextIdx === null ? lIdx : n - 1;
+        out.push({
+          kind: 'stitch', phase: 'Phase 3 · Attach Suffix (tail.next)',
+          code: rightNextIdx === null
+            ? 'tail.next = null; this.tail = tail;'
+            : `tail.next = rightNextNode; // ${vals[lIdx]}.next = ${vals[rightNextIdx]}`,
+          tag: rightNextIdx === null ? `Updated this.tail = ${vals[lIdx]}` : `${vals[lIdx]} → ${vals[rightNextIdx]}`,
+          text: rightNextIdx === null
+            ? `rightNextNode is null, so ${vals[lIdx]} ends the whole list. Update this.tail = ${vals[lIdx]}.`
+            : `Connect the end of the reversed segment (${vals[lIdx]}) to rightNextNode (${vals[rightNextIdx]}).`,
+          links: [...links],
+          top: { leftPrev: leftPrevIdx, prev, rightNext: rightNextIdx === null ? n : rightNextIdx },
+          bottom: { head: 0, subTail: lIdx, tail: newTailIdx },
+          range: [lIdx, rIdx], changed: lIdx,
+        });
+
+        // Phase 3b: attach prefix or update head
+        let newHeadIdx = 0;
+        if (leftPrevIdx !== null) {
+          links[leftPrevIdx] = prev;
+        } else {
+          newHeadIdx = prev;
+        }
+
+        out.push({
+          kind: 'stitch', phase: 'Complete · Attach Prefix / Head',
+          code: leftPrevIdx !== null
+            ? `leftPreviousNode.next = prev; // ${vals[leftPrevIdx]}.next = ${vals[prev]}`
+            : `this.head = prev; // head = ${vals[prev]}`,
+          tag: 'Done · O(n) time, O(1) space',
+          text:
+            (leftPrevIdx !== null
+              ? `Connect leftPreviousNode (${vals[leftPrevIdx]}) to prev (${vals[prev]}). `
+              : `Because left === 1 (leftPreviousNode === null), move this.head to prev (${vals[prev]}). `) +
+            `Final list: ${chain(newHeadIdx)}.`,
+          links: [...links],
+          top: {},
+          bottom: { head: newHeadIdx, tail: newTailIdx },
+          range: [lIdx, rIdx], changed: leftPrevIdx !== null ? leftPrevIdx : null,
+        });
+
+        return out;
+      }
+
+      function svgEl(tag, attrs = {}, textContent) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+        if (textContent !== undefined) el.textContent = textContent;
+        return el;
+      }
+
+      const STYLES = {
+        leftPrev:  { bg: '#26183a', border: '#c084fc', text: '#e9d5ff', arrow: '#c084fc', marker: 'url(#arrow-lavender)' },
+        leftNode:  { bg: '#2b2108', border: '#fbbf24', text: '#fde68a', arrow: '#fbbf24', marker: 'url(#arrow-amber)' },
+        rightNext: { bg: '#2b2108', border: '#fbbf24', text: '#fde68a', arrow: '#fbbf24', marker: 'url(#arrow-amber)' },
+        prev:      { bg: '#0f291a', border: '#4ade80', text: '#86efac', arrow: '#4ade80', marker: 'url(#arrow-green)' },
+        curr:      { bg: '#16284c', border: '#60a5fa', text: '#dbeafe', arrow: '#60a5fa', marker: 'url(#arrow-blue)' },
+        head:      { bg: '#1a1d26', border: '#6b7280', text: '#e5e7eb', arrow: '#9ca3af', marker: 'url(#arrow-muted)' },
+        subTail:   { bg: '#31121d', border: '#fb7185', text: '#fecdd3', arrow: '#fb7185', marker: 'url(#arrow-rose)' },
+        tail:      { bg: '#14171f', border: '#3b4252', text: '#9ca3af', arrow: '#6b7280', marker: 'url(#arrow-muted)' },
+      };
+
+      function renderDiagram(step) {
+        diagram.replaceChildren();
+        const n = values.length;
+        const nodeW = 108, nodeH = 60, gap = 48, padX = 26, topY = 98, cy = topY + nodeH / 2;
+        const boxes = [];
+        let x = padX;
+        for (let i = 0; i < n; i++) {
+          boxes.push({ x, y: topY, w: nodeW, h: nodeH });
+          x += nodeW + gap;
+        }
+        boxes.push({ x, y: topY + 6, w: 62, h: 48 }); // n = right null
+        const totalW = Math.max(640, x + 88);
+        const totalH = topY + nodeH + 94;
+        diagram.setAttribute('viewBox', `0 0 ${totalW} ${totalH}`);
+
+        const defs = svgEl('defs');
+        const addMarker = (id, color) => {
+          const m = svgEl('marker', { id, viewBox: '0 0 10 10', refX: '7', refY: '5', markerWidth: '6', markerHeight: '6', orient: 'auto-start-reverse' });
+          m.appendChild(svgEl('path', { d: 'M 2 1.5 L 8 5 L 2 8.5', fill: 'none', stroke: color, 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+          defs.appendChild(m);
+        };
+        addMarker('arrow-muted', '#9ca3af');
+        addMarker('arrow-blue', '#60a5fa');
+        addMarker('arrow-green', '#4ade80');
+        addMarker('arrow-amber', '#fbbf24');
+        addMarker('arrow-lavender', '#c084fc');
+        addMarker('arrow-rose', '#fb7185');
+        diagram.appendChild(defs);
+
+        // Highlight [left..right] zone box
+        if (step.range) {
+          const [l, r] = step.range;
+          if (boxes[l] && boxes[r]) {
+            diagram.appendChild(svgEl('rect', {
+              x: boxes[l].x - 10, y: topY - 10,
+              width: boxes[r].x + boxes[r].w - boxes[l].x + 20, height: nodeH + 20,
+              rx: 26, fill: 'rgba(96, 165, 250, 0.04)', stroke: '#293b66', 'stroke-width': '1.2', 'stroke-dasharray': '5 4',
+            }));
+          }
+        }
+
+        const nb = boxes[n];
+        diagram.appendChild(svgEl('rect', { x: nb.x, y: nb.y, width: nb.w, height: nb.h, rx: 24, fill: 'rgba(255,255,255,0.015)', stroke: '#363c4a', 'stroke-width': '1.5', 'stroke-dasharray': '4 4' }));
+        diagram.appendChild(svgEl('text', { x: nb.x + nb.w / 2, y: nb.y + nb.h / 2 + 5, 'text-anchor': 'middle', fill: '#7d8596', 'font-family': 'Georgia, serif', 'font-style': 'italic', 'font-size': '14' }, 'null'));
+
+        for (let i = 0; i < n; i++) {
+          const b = boxes[i];
+          const inRange = step.range && i >= step.range[0] && i <= step.range[1];
+          const isCurr = step.top.curr === i;
+          let fill = inRange ? '#151c2d' : '#14171f';
+          let stroke = inRange ? '#4765a6' : '#4a5162';
+          let sw = inRange ? '1.8' : '1.4';
+          if (isCurr) { fill = '#182956'; stroke = '#60a5fa'; sw = '2.2'; }
+
+          diagram.appendChild(svgEl('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 20, fill, stroke, 'stroke-width': sw }));
+          diagram.appendChild(svgEl('text', { x: b.x + 14, y: b.y + 15, fill: '#64748b', 'font-family': 'ui-monospace, Menlo, monospace', 'font-size': '10' }, `${i + 1}`));
+          diagram.appendChild(svgEl('text', { x: b.x + b.w / 2, y: b.y + 37, 'text-anchor': 'middle', fill: '#fff', 'font-family': 'ui-monospace, Menlo, monospace', 'font-size': '16', 'font-weight': '600' }, String(values[i])));
+        }
+
+        // Links (arc over long jumps like leftPrev -> prev or tail -> rightNext!)
+        for (let i = 0; i < n; i++) {
+          const t = step.links[i];
+          const from = boxes[i];
+          const hot = step.changed === i;
+          const stroke = hot ? '#4ade80' : '#9ca3af';
+          const marker = hot ? 'url(#arrow-green)' : 'url(#arrow-muted)';
+
+          if (t === null) {
+            diagram.appendChild(svgEl('line', { x1: from.x + from.w / 2, y1: from.y + from.h + 2, x2: from.x + from.w / 2, y2: from.y + from.h + 18, stroke: hot ? '#fb7185' : '#9ca3af', 'stroke-width': '1.6', 'stroke-dasharray': hot ? 'none' : '3 3' }));
+            diagram.appendChild(svgEl('text', { x: from.x + from.w / 2, y: from.y + from.h + 30, 'text-anchor': 'middle', fill: '#7d8596', 'font-family': 'Georgia, serif', 'font-style': 'italic', 'font-size': '12' }, 'null'));
+            continue;
+          }
+
+          const to = boxes[t];
+          if (Math.abs(t - i) > 1) {
+            const sx = from.x + from.w / 2;
+            const ex = to.x + to.w / 2;
+            const sy = topY - 4;
+            const curveY = topY - 42;
+            diagram.appendChild(svgEl('path', {
+              d: `M ${sx} ${sy} Q ${(sx + ex) / 2} ${curveY} ${ex} ${sy}`,
+              fill: 'none', stroke, 'stroke-width': hot ? '2.2' : '1.6', 'marker-end': marker,
+            }));
+          } else {
+            const forward = t > i;
+            const y = forward ? cy - 7 : cy + 7;
+            diagram.appendChild(svgEl('line', {
+              x1: forward ? from.x + from.w + 3 : from.x - 3, y1: y,
+              x2: forward ? to.x - 5 : to.x + to.w + 5, y2: y,
+              stroke, 'stroke-width': hot ? '2.2' : '1.5',
+              'stroke-dasharray': hot ? 'none' : '3 4', 'marker-end': marker,
+            }));
+          }
+        }
+
+        const drawGroup = (obj, position) => {
+          const groups = new Map();
+          for (const [name, slot] of Object.entries(obj)) {
+            if (slot === undefined || slot === null) continue;
+            if (!groups.has(slot)) groups.set(slot, []);
+            groups.get(slot).push(name);
+          }
+          for (const [slot, names] of groups.entries()) {
+            const b = boxes[slot];
+            if (!b) continue;
+            const center = b.x + b.w / 2;
+            const spacing = 74;
+            names.forEach((name, idx) => {
+              const label = name === 'subTail' ? 'tail(sub)' : name;
+              const cx = center + (idx - (names.length - 1) / 2) * spacing;
+              const st = STYLES[name];
+              const pw = Math.max(48, label.length * 8.5 + 18);
+              const py = position === 'top' ? 16 : topY + nodeH + 42;
+              diagram.appendChild(svgEl('rect', { x: cx - pw / 2, y: py, width: pw, height: 24, rx: 12, fill: st.bg, stroke: st.border, 'stroke-width': '1.5' }));
+              diagram.appendChild(svgEl('text', { x: cx, y: py + 16, 'text-anchor': 'middle', fill: st.text, 'font-family': 'ui-monospace, Menlo, monospace', 'font-size': '11.5', 'font-weight': '600' }, label));
+              diagram.appendChild(svgEl('line', {
+                x1: cx, y1: position === 'top' ? py + 26 : py - 2,
+                x2: cx, y2: position === 'top' ? topY - 8 : topY + nodeH + 8,
+                stroke: st.arrow, 'stroke-width': '1.4', 'stroke-dasharray': '2 3', 'marker-end': st.marker,
+              }));
+            });
+          }
+        };
+
+        drawGroup(step.top, 'top');
+        drawGroup(step.bottom, 'bottom');
+      }
+
+      function renderDots() {
+        stepDots.replaceChildren();
+        steps.forEach((_, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'step-dot';
+          btn.textContent = String(idx);
+          btn.setAttribute('aria-label', `Go to step ${idx + 1} of ${steps.length}`);
+          if (idx === currentStep) btn.setAttribute('aria-current', 'step');
+          btn.addEventListener('click', () => { stopPlay(); currentStep = idx; render(); });
+          stepDots.appendChild(btn);
+        });
+      }
+
+      function render() {
+        const s = steps[currentStep];
+        phaseBadge.textContent = s.phase;
+        phaseBadge.dataset.kind = s.kind;
+        stepCounter.textContent = `Step ${currentStep + 1} of ${steps.length}`;
+        codePill.textContent = s.code;
+        actionTag.textContent = s.tag;
+        explainText.textContent = s.text;
+        prevBtn.disabled = currentStep === 0;
+        nextBtn.disabled = currentStep === steps.length - 1;
+        playBtn.disabled = steps.length <= 1;
+        renderDiagram(s);
+        renderDots();
+      }
+
+      function load(rawVals, l, r) {
+        stopPlay();
+        values = rawVals.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean).slice(0, 7);
+        leftPos = Number(l) || 1;
+        rightPos = Number(r) || values.length;
+        listInput.value = values.join(', ');
+        leftInput.value = String(leftPos);
+        rightInput.value = String(rightPos);
+        steps = buildSteps(values, leftPos, rightPos);
+        currentStep = 0;
+        render();
+      }
+
+      prevBtn.addEventListener('click', () => { stopPlay(); if (currentStep > 0) { currentStep--; render(); } });
+      nextBtn.addEventListener('click', () => { stopPlay(); if (currentStep < steps.length - 1) { currentStep++; render(); } });
+      resetBtn.addEventListener('click', () => { stopPlay(); currentStep = 0; render(); });
+      playBtn.addEventListener('click', () => {
+        if (timerId !== null) { stopPlay(); return; }
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (currentStep >= steps.length - 1) currentStep = 0;
+        render();
+        playBtn.textContent = 'Pause';
+        timerId = setInterval(() => {
+          if (currentStep < steps.length - 1) { currentStep++; render(); }
+          else stopPlay();
+        }, 1150);
+      });
+      document.querySelectorAll('.preset-btn').forEach((b) => b.addEventListener('click', () => load(b.dataset.vals, b.dataset.l, b.dataset.r)));
+      customForm.addEventListener('submit', (e) => { e.preventDefault(); load(listInput.value, leftInput.value, rightInput.value); });
+      document.addEventListener('keydown', (e) => {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+        if (e.key === 'ArrowLeft' && currentStep > 0) { stopPlay(); currentStep--; render(); }
+        else if (e.key === 'ArrowRight' && currentStep < steps.length - 1) { stopPlay(); currentStep++; render(); }
+      });
+
+      steps = buildSteps(values, leftPos, rightPos);
+      render();
+    })();
+  </script>
+</body>
+</html>
