@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Reverse Nodes in k-Group (reverseKNode) Visualizer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-canvas: #0b0c10;
+      --bg-card: #12141a;
+      --bg-stage: #0d0f13;
+      --bg-pill: #181b22;
+      --border-subtle: #232734;
+      --border-strong: #343a4d;
+      --text-primary: #eef1f6;
+      --text-secondary: #c5cbd6;
+      --text-muted: #8b93a5;
+      --blue-solid: #26438e;
+      --blue-solid-hover: #3053ad;
+      --blue-outline: #60a5fa;
+      --blue-pill-bg: #16284c;
+      --blue-pill-text: #9cc4ff;
+      --green-border: #4ade80;
+      --green-bg: #0f291a;
+      --green-text: #86efac;
+      --amber-border: #fbbf24;
+      --amber-bg: #2b2108;
+      --amber-text: #fde68a;
+      --lavender-border: #c084fc;
+      --lavender-bg: #26183a;
+      --lavender-text: #e9d5ff;
+      --rose-border: #fb7185;
+      --rose-bg: #31121d;
+      --rose-text: #fecdd3;
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-pill: 999px;
+      --target-size: 36px;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-serif: Georgia, "Times New Roman", Times, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    @media (pointer: coarse) {
+      :root { --target-size: 44px; }
+    }
+
+    html, body, main, section, header, nav, footer, div, form, input, button, p, h1, code, span {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      overflow-wrap: break-word;
+      display: grid;
+      place-items: center;
+      padding: clamp(12px, 3vw, 28px);
+    }
+
+    main {
+      inline-size: min(100%, 1080px);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: clamp(14px, 2.5vw, 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      min-inline-size: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(0.95rem, 1.5vw, 1.05rem);
+      font-weight: 600;
+      color: var(--text-muted);
+      text-wrap: balance;
+    }
+
+    .phase-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-pill);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: clamp(0.9rem, 1.8vw, 1rem);
+    }
+
+    .phase-badge[data-kind="scan"]     { border-color: var(--amber-border); color: var(--amber-text); }
+    .phase-badge[data-kind="cut"]      { border-color: var(--rose-border); color: var(--rose-text); }
+    .phase-badge[data-kind="rev"]      { border-color: var(--blue-outline); color: var(--blue-pill-text); }
+    .phase-badge[data-kind="stitch"]   { border-color: var(--green-border); color: var(--green-text); }
+    .phase-badge[data-kind="leftover"] { border-color: var(--lavender-border); color: var(--lavender-text); }
+
+    .meta-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .counter-pill {
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-pill);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .stage-panel, .explain-panel {
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: clamp(12px, 2vw, 18px);
+    }
+
+    .diagram-scroll {
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-color: var(--border-strong) var(--bg-stage);
+      scrollbar-width: thin;
+      border-radius: 10px;
+    }
+
+    @supports not (scrollbar-color: auto) {
+      .diagram-scroll { scrollbar-width: auto; }
+      .diagram-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+      .diagram-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+      .diagram-scroll::-webkit-scrollbar-track { background: var(--bg-stage); }
+    }
+
+    .diagram-scroll:focus-visible {
+      outline: 2px solid var(--blue-outline);
+      outline-offset: 4px;
+    }
+
+    #diagram {
+      display: block;
+      inline-size: 100%;
+      min-inline-size: 660px;
+      block-size: auto;
+      user-select: none;
+    }
+
+    .explain-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .explain-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .code-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: clamp(0.8rem, 1.6vw, 0.92rem);
+      color: var(--blue-pill-text);
+      background-color: var(--blue-pill-bg);
+      border: 1.5px solid var(--blue-outline);
+      border-radius: var(--radius-pill);
+      padding: 6px 16px;
+      overflow-wrap: anywhere;
+    }
+
+    .action-tag {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .explain-text {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(0.95rem, 1.8vw, 1.04rem);
+      color: var(--text-secondary);
+      text-wrap: pretty;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .nav-buttons, .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: var(--radius-pill);
+      min-block-size: var(--target-size);
+      min-inline-size: var(--target-size);
+      padding: 6px 16px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-pill);
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--blue-outline);
+      outline-offset: 2px;
+    }
+
+    button.primary {
+      background-color: var(--blue-solid);
+      border-color: #3f66c7;
+      color: #fff;
+    }
+
+    button.primary:hover:not(:disabled) { background-color: var(--blue-solid-hover); }
+    button.secondary:hover:not(:disabled) { background-color: #202531; border-color: #4b546d; }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .step-dots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .step-dot {
+      padding: 0 10px;
+      inline-size: var(--target-size);
+      block-size: var(--target-size);
+      border-radius: 50%;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+    }
+
+    .step-dot[aria-current="step"] {
+      background-color: var(--blue-solid);
+      border: 2px solid var(--blue-outline);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .custom-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-block-start: 10px;
+      border-block-start: 1px solid var(--border-subtle);
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .custom-form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .custom-form label {
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+    }
+
+    .custom-form input {
+      min-block-size: var(--target-size);
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-stage);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+    }
+
+    #list-input { inline-size: min(230px, 58vw); }
+    #k-input { inline-size: 72px; }
+    .hint-text { font-family: var(--font-mono); font-size: 0.8rem; }
+
+    @media (max-width: 640px) {
+      .controls-row { flex-direction: column; align-items: stretch; }
+      .nav-buttons { justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="top-bar">
+      <div class="title-group">
+        <span id="phase-badge" class="phase-badge" data-kind="scan">Initial Setup</span>
+        <h1>Linked List <code>reverseKNode(k)</code></h1>
+      </div>
+      <div class="meta-group">
+        <span id="counter-pill" class="counter-pill">i = 1 / k = 2</span>
+        <span id="step-counter" class="step-counter">Step 1 of 1</span>
+      </div>
+    </header>
+
+    <section class="stage-panel" aria-label="Pointer diagram">
+      <div class="diagram-scroll" tabindex="0" role="region" aria-label="k-group reversal diagram">
+        <svg id="diagram" role="img" aria-label="Reverse nodes in k-group linked list diagram" xmlns="http://www.w3.org/2000/svg">
+          <title>Interactive pointer diagram for reverseKNode(k)</title>
+        </svg>
+      </div>
+    </section>
+
+    <section class="explain-panel" aria-live="polite" aria-atomic="true">
+      <div class="explain-head">
+        <code id="code-pill" class="code-pill"></code>
+        <span id="action-tag" class="action-tag"></span>
+      </div>
+      <p id="explain-text" class="explain-text"></p>
+    </section>
+
+    <nav class="controls-row" aria-label="Step navigation">
+      <div class="nav-buttons">
+        <button id="prev-btn" class="primary" type="button">Previous</button>
+        <button id="next-btn" class="primary" type="button">Next Step</button>
+        <button id="play-btn" class="secondary" type="button">Play</button>
+        <button id="reset-btn" class="secondary" type="button">Reset</button>
+      </div>
+      <div class="presets">
+        <button class="secondary preset-btn" data-vals="10, 20, 30, 40, 50, 60, 70" data-k="2" type="button">Default (k=2, n=7)</button>
+        <button class="secondary preset-btn" data-vals="10, 20, 30, 40, 50, 60, 70" data-k="3" type="button">Groups of 3 (n=7)</button>
+        <button class="secondary preset-btn" data-vals="10, 20, 30, 40, 50, 60" data-k="3" type="button">Exact (k=3, n=6)</button>
+        <button class="secondary preset-btn" data-vals="10, 20, 30, 40" data-k="5" type="button">k &gt; n (k=5)</button>
+      </div>
+    </nav>
+
+    <div id="step-dots" class="step-dots" role="group" aria-label="Jump to step"></div>
+
+    <footer class="custom-bar">
+      <form id="custom-form" class="custom-form">
+        <label for="list-input">List:</label>
+        <input id="list-input" type="text" value="10, 20, 30, 40, 50, 60, 70">
+        <label for="k-input">k:</label>
+        <input id="k-input" type="number" value="2" min="1">
+        <button class="secondary" type="submit">Apply</button>
+      </form>
+      <span class="hint-text">Tip: Left / Right keys to step (0–7 nodes)</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const phaseBadge = document.getElementById('phase-badge');
+      const counterPill = document.getElementById('counter-pill');
+      const stepCounter = document.getElementById('step-counter');
+      const diagram = document.getElementById('diagram');
+      const codePill = document.getElementById('code-pill');
+      const actionTag = document.getElementById('action-tag');
+      const explainText = document.getElementById('explain-text');
+      const prevBtn = document.getElementById('prev-btn');
+      const nextBtn = document.getElementById('next-btn');
+      const playBtn = document.getElementById('play-btn');
+      const resetBtn = document.getElementById('reset-btn');
+      const stepDots = document.getElementById('step-dots');
+      const customForm = document.getElementById('custom-form');
+      const listInput = document.getElementById('list-input');
+      const kInput = document.getElementById('k-input');
+
+      let values = ['10', '20', '30', '40', '50', '60', '70'];
+      let kVal = 2;
+      let steps = [];
+      let currentStep = 0;
+      let timerId = null;
+
+      function stopPlay() {
+        if (timerId !== null) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+        playBtn.textContent = 'Play';
+      }
+
+      function buildSteps(vals, k) {
+        const n = vals.length;
+        const out = [];
+        const links = vals.map((_, idx) => (idx + 1 < n ? idx + 1 : null));
+
+        const chain = (start) => {
+          if (start === null) return 'null';
+          const seq = [];
+          let c = start;
+          let guard = 0;
+          while (c !== null && guard <= n) {
+            seq.push(vals[c]);
+            c = links[c];
+            guard++;
+          }
+          seq.push('null');
+          return seq.join(' → ');
+        };
+
+        if (n === 0 || k <= 1) {
+          out.push({
+            kind: 'scan',
+            phase: 'Guard · No-op',
+            counter: `k = ${k}`,
+            code: `if (!this.head || k <= 1) return; // n=${n}, k=${k}`,
+            tag: 'Nothing to reverse',
+            text: n === 0
+              ? 'The list is empty (this.head === null), so reverseKNode returns immediately.'
+              : `k is ${k} (<= 1), so groups of size <= 1 stay unchanged and reverseKNode returns immediately.`,
+            links: [...links],
+            top: {},
+            bottom: { listHead: n ? 0 : null },
+            range: null,
+            changed: null,
+          });
+          return out;
+        }
+
+        let i = 1;
+        let newHeadIdx = null;
+        let curr = 0;
+        let grpHead = 0;
+        let prevGroupTail = null;
+        let groupNum = 1;
+
+        out.push({
+          kind: 'scan',
+          phase: 'Setup · Initialize Pointers',
+          counter: `i = 1 / k = ${k}`,
+          code: `let i = 1; curr = head = this.head; prevGroupTail = null;`,
+          tag: `Target group size k = ${k}`,
+          text: `Start at ${vals[0]} with i = 1, grpHead = ${vals[0]}, and curr = ${vals[0]}. Walk curr forward until i === ${k}.`,
+          links: [...links],
+          top: { grpHead, curr },
+          bottom: { listHead: 0 },
+          range: [grpHead, Math.min(n - 1, grpHead + k - 1)],
+          changed: null,
+        });
+
+        while (curr !== null) {
+          if (i === k) {
+            const next = links[curr];
+            links[curr] = null;
+
+            out.push({
+              kind: 'cut',
+              phase: `Group ${groupNum} · Cut at k = ${k}`,
+              counter: `i = ${i} === k`,
+              code: `const next = ${next === null ? 'null' : vals[next]}; curr.next = null;`,
+              tag: `Isolate [${vals.slice(grpHead, curr + 1).join(' → ')}]`,
+              text: `Reached i === ${k} at ${vals[curr]}. Save next (${next === null ? 'null' : vals[next]}) and sever ${vals[curr]}.next = null so reverse(head) stops cleanly.`,
+              links: [...links],
+              top: { prevTail: prevGroupTail, grpHead, curr, next: next === null ? n : next },
+              bottom: { listHead: newHeadIdx !== null ? newHeadIdx : 0 },
+              range: [grpHead, curr],
+              changed: curr,
+            });
+
+            // Collect nodes in isolated group and record recursive unwind flips
+            const groupNodes = [];
+            for (let p = grpHead; p !== null && groupNodes.length <= k; p = links[p]) {
+              groupNodes.push(p);
+            }
+            const revHeadIdx = groupNodes[groupNodes.length - 1];
+
+            for (let idx = groupNodes.length - 2; idx >= 0; idx--) {
+              const nodeIdx = groupNodes[idx];
+              const childIdx = groupNodes[idx + 1];
+              links[childIdx] = nodeIdx;
+              links[nodeIdx] = null;
+
+              out.push({
+                kind: 'rev',
+                phase: `Group ${groupNum} · Unwind reverse(${vals[nodeIdx]})`,
+                counter: `reverse() depth ${idx + 1}`,
+                code: `${vals[childIdx]}.next = ${vals[nodeIdx]}; ${vals[nodeIdx]}.next = null;`,
+                tag: `newNode = ${vals[revHeadIdx]}`,
+                text: `Recursive unwind at ${vals[nodeIdx]}: flip ${vals[childIdx]}.next back to ${vals[nodeIdx]} and clear ${vals[nodeIdx]}.next = null, bubbling up ${vals[revHeadIdx]}.`,
+                links: [...links],
+                top: { prevTail: prevGroupTail, revHead: revHeadIdx, grpHead, next: next === null ? n : next },
+                bottom: { listHead: newHeadIdx !== null ? newHeadIdx : 0 },
+                range: [grpHead, curr],
+                changed: childIdx,
+              });
+            }
+
+            // Stitch front
+            if (prevGroupTail === null) {
+              newHeadIdx = revHeadIdx;
+            } else {
+              links[prevGroupTail] = revHeadIdx;
+            }
+
+            out.push({
+              kind: 'stitch',
+              phase: `Group ${groupNum} · Attach Front`,
+              counter: prevGroupTail === null ? 'newNode = node' : 'prevGroupTail.next = node',
+              code: prevGroupTail === null
+                ? `newNode = ${vals[revHeadIdx]}; // first reversed group`
+                : `prevGroupTail.next = ${vals[revHeadIdx]}; // ${vals[prevGroupTail]}.next = ${vals[revHeadIdx]}`,
+              tag: prevGroupTail === null ? `Head candidate: ${vals[revHeadIdx]}` : `${vals[prevGroupTail]} → ${vals[revHeadIdx]}`,
+              text: prevGroupTail === null
+                ? `prevGroupTail is null (this is Group 1), so capture newNode = ${vals[revHeadIdx]} as the future list head.`
+                : `Connect prevGroupTail (${vals[prevGroupTail]}) to the reversed group front (${vals[revHeadIdx]}).`,
+              links: [...links],
+              top: { prevTail: prevGroupTail, revHead: revHeadIdx, grpHead, next: next === null ? n : next },
+              bottom: { listHead: newHeadIdx !== null ? newHeadIdx : 0 },
+              range: [grpHead, curr],
+              changed: prevGroupTail,
+            });
+
+            // Stitch back & advance
+            links[grpHead] = next;
+            const oldGrpHead = grpHead;
+            prevGroupTail = oldGrpHead;
+            i = 1;
+            grpHead = next;
+            curr = next;
+            groupNum++;
+
+            out.push({
+              kind: 'stitch',
+              phase: `Group ${groupNum - 1} · Attach Suffix & Advance`,
+              counter: curr === null ? 'curr = null' : `i = 1 / k = ${k}`,
+              code: `head.next = ${next === null ? 'null' : vals[next]}; prevGroupTail = ${vals[oldGrpHead]}; head = curr = ${next === null ? 'null' : vals[next]};`,
+              tag: `${vals[oldGrpHead]} → ${next === null ? 'null' : vals[next]}`,
+              text: `Connect the reversed group's tail (${vals[oldGrpHead]}) to next (${next === null ? 'null' : vals[next]}), move prevGroupTail to ${vals[oldGrpHead]}, and reset i = 1.`,
+              links: [...links],
+              top: curr === null
+                ? { prevTail: prevGroupTail }
+                : { prevTail: prevGroupTail, grpHead, curr },
+              bottom: { listHead: newHeadIdx !== null ? newHeadIdx : 0 },
+              range: curr === null ? null : [curr, Math.min(n - 1, curr + k - 1)],
+              changed: oldGrpHead,
+            });
+          } else {
+            const nextCurr = links[curr];
+            i++;
+            curr = nextCurr;
+
+            if (curr === null) {
+              out.push({
+                kind: 'leftover',
+                phase: `Leftover · Fewer than ${k} nodes`,
+                counter: `i = ${i - 1} < k = ${k}`,
+                code: `i++; curr = curr.next; // curr is null before i === ${k}`,
+                tag: 'Keep trailing nodes intact',
+                text: `curr hit null before i reached ${k}. Because prevGroupTail.next (${vals[grpHead]}) was already attached, these leftover nodes stay in original order.`,
+                links: [...links],
+                top: { prevTail: prevGroupTail, grpHead },
+                bottom: { listHead: newHeadIdx !== null ? newHeadIdx : 0 },
+                range: [grpHead, n - 1],
+                changed: null,
+              });
+            } else {
+              out.push({
+                kind: 'scan',
+                phase: `Group ${groupNum} · Scan (i = ${i})`,
+                counter: `i = ${i} / k = ${k}`,
+                code: `i++; curr = curr.next; // at ${vals[curr]}, i=${i}`,
+                tag: i === k ? `Found k-th node (${vals[curr]})` : `Need ${k - i} more step(s)`,
+                text: `Advance curr to ${vals[curr]} and increment i to ${i}${i === k ? ` (matches k = ${k}!)` : `.`}`,
+                links: [...links],
+                top: { prevTail: prevGroupTail, grpHead, curr },
+                bottom: { listHead: newHeadIdx !== null ? newHeadIdx : 0 },
+                range: [grpHead, Math.min(n - 1, grpHead + k - 1)],
+                changed: null,
+              });
+            }
+          }
+        }
+
+        const finalHead = newHeadIdx !== null ? newHeadIdx : 0;
+        out.push({
+          kind: 'stitch',
+          phase: 'Complete · Update this.head',
+          counter: 'Done',
+          code: newHeadIdx !== null
+            ? `if (newNode !== null) this.head = ${vals[newHeadIdx]};`
+            : `if (newNode !== null) // skipped (k > n)`,
+          tag: 'Done · O(n) time, O(k) stack',
+          text: (newHeadIdx !== null
+            ? `Set this.head = ${vals[newHeadIdx]}. `
+            : `No group reached size ${k}, so newNode remained null and this.head stayed at ${vals[0]}. `) +
+            `Final list: ${chain(finalHead)}.`,
+          links: [...links],
+          top: {},
+          bottom: { listHead: finalHead },
+          range: null,
+          changed: null,
+        });
+
+        return out;
+      }
+
+      function svgEl(tag, attrs = {}, textContent) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [key, val] of Object.entries(attrs)) {
+          el.setAttribute(key, String(val));
+        }
+        if (textContent !== undefined) el.textContent = textContent;
+        return el;
+      }
+
+      const STYLES = {
+        prevTail: { label: 'prevTail',  bg: '#26183a', border: '#c084fc', text: '#e9d5ff', arrow: '#c084fc', marker: 'url(#arrow-lavender)' },
+        grpHead:  { label: 'head(grp)', bg: '#2b2108', border: '#fbbf24', text: '#fde68a', arrow: '#fbbf24', marker: 'url(#arrow-amber)' },
+        revHead:  { label: 'node(rev)', bg: '#0f291a', border: '#4ade80', text: '#86efac', arrow: '#4ade80', marker: 'url(#arrow-green)' },
+        curr:     { label: 'curr',      bg: '#16284c', border: '#60a5fa', text: '#dbeafe', arrow: '#60a5fa', marker: 'url(#arrow-blue)' },
+        next:     { label: 'next',      bg: '#31121d', border: '#fb7185', text: '#fecdd3', arrow: '#fb7185', marker: 'url(#arrow-rose)' },
+        listHead: { label: 'this.head', bg: '#1a1d26', border: '#6b7280', text: '#e5e7eb', arrow: '#9ca3af', marker: 'url(#arrow-muted)' },
+      };
+
+      function renderDiagram(step) {
+        const titleEl = diagram.querySelector('title');
+        diagram.replaceChildren();
+        if (titleEl) diagram.appendChild(titleEl);
+
+        const n = values.length;
+        const nodeW = 104, nodeH = 60, gap = 46, padX = 28, topY = 114, cy = topY + nodeH / 2;
+        const boxes = [];
+        let x = padX;
+        for (let idx = 0; idx < n; idx++) {
+          boxes.push({ x, y: topY, w: nodeW, h: nodeH });
+          x += nodeW + gap;
+        }
+        boxes.push({ x, y: topY + 6, w: 62, h: 48 }); // slot n = trailing null box
+        const totalW = Math.max(660, x + 88);
+        const totalH = topY + nodeH + 92;
+        diagram.setAttribute('viewBox', `0 0 ${totalW} ${totalH}`);
+
+        const defs = svgEl('defs');
+        const addMarker = (id, color) => {
+          const m = svgEl('marker', {
+            id, viewBox: '0 0 10 10', refX: '7', refY: '5',
+            markerWidth: '6', markerHeight: '6', orient: 'auto-start-reverse',
+          });
+          m.appendChild(svgEl('path', {
+            d: 'M 2 1.5 L 8 5 L 2 8.5', fill: 'none', stroke: color,
+            'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+          }));
+          defs.appendChild(m);
+        };
+        addMarker('arrow-muted', '#9ca3af');
+        addMarker('arrow-blue', '#60a5fa');
+        addMarker('arrow-green', '#4ade80');
+        addMarker('arrow-amber', '#fbbf24');
+        addMarker('arrow-lavender', '#c084fc');
+        addMarker('arrow-rose', '#fb7185');
+        diagram.appendChild(defs);
+
+        // Active candidate group zone
+        if (step.range) {
+          const [l, r] = step.range;
+          if (boxes[l] && boxes[r]) {
+            diagram.appendChild(svgEl('rect', {
+              x: boxes[l].x - 10, y: topY - 10,
+              width: boxes[r].x + boxes[r].w - boxes[l].x + 20, height: nodeH + 20,
+              rx: 26,
+              fill: step.kind === 'leftover' ? 'rgba(192, 132, 252, 0.05)' : 'rgba(96, 165, 250, 0.05)',
+              stroke: step.kind === 'leftover' ? '#5b3a82' : '#293b66',
+              'stroke-width': '1.2',
+              'stroke-dasharray': '5 4',
+            }));
+          }
+        }
+
+        // Trailing null target box
+        const nb = boxes[n];
+        diagram.appendChild(svgEl('rect', {
+          x: nb.x, y: nb.y, width: nb.w, height: nb.h, rx: 24,
+          fill: 'rgba(255,255,255,0.015)', stroke: '#363c4a', 'stroke-width': '1.5', 'stroke-dasharray': '4 4',
+        }));
+        diagram.appendChild(svgEl('text', {
+          x: nb.x + nb.w / 2, y: nb.y + nb.h / 2 + 5, 'text-anchor': 'middle',
+          fill: '#7d8596', 'font-family': 'Georgia, serif', 'font-style': 'italic', 'font-size': '14',
+        }, 'null'));
+
+        // Nodes
+        for (let idx = 0; idx < n; idx++) {
+          const b = boxes[idx];
+          const inRange = step.range && idx >= step.range[0] && idx <= step.range[1];
+          const isCurr = step.top.curr === idx;
+          let fill = inRange ? '#151c2d' : '#14171f';
+          let stroke = inRange ? '#4765a6' : '#4a5162';
+          let sw = inRange ? '1.8' : '1.4';
+          if (isCurr) { fill = '#182956'; stroke = '#60a5fa'; sw = '2.2'; }
+
+          diagram.appendChild(svgEl('rect', {
+            x: b.x, y: b.y, width: b.w, height: b.h, rx: 20,
+            fill, stroke, 'stroke-width': sw,
+          }));
+          diagram.appendChild(svgEl('text', {
+            x: b.x + 14, y: b.y + 15, fill: '#64748b',
+            'font-family': 'ui-monospace, Menlo, monospace', 'font-size': '10',
+          }, `${idx + 1}`));
+          diagram.appendChild(svgEl('text', {
+            x: b.x + b.w / 2, y: b.y + 38, 'text-anchor': 'middle', fill: '#fff',
+            'font-family': 'ui-monospace, Menlo, monospace', 'font-size': '16', 'font-weight': '600',
+          }, String(values[idx])));
+        }
+
+        // Next pointers (straight for adjacent, clean arcs above for multi-hop stitches)
+        for (let idx = 0; idx < n; idx++) {
+          const t = step.links[idx];
+          const from = boxes[idx];
+          const hot = step.changed === idx;
+          const stroke = hot ? '#4ade80' : '#9ca3af';
+          const marker = hot ? 'url(#arrow-green)' : 'url(#arrow-muted)';
+
+          if (t === null) {
+            diagram.appendChild(svgEl('line', {
+              x1: from.x + from.w / 2, y1: from.y + from.h + 2,
+              x2: from.x + from.w / 2, y2: from.y + from.h + 18,
+              stroke: hot ? '#fb7185' : '#9ca3af', 'stroke-width': '1.6',
+              'stroke-dasharray': hot ? 'none' : '3 3',
+            }));
+            diagram.appendChild(svgEl('text', {
+              x: from.x + from.w / 2, y: from.y + from.h + 30, 'text-anchor': 'middle',
+              fill: '#7d8596', 'font-family': 'Georgia, serif', 'font-style': 'italic', 'font-size': '12',
+            }, 'null'));
+            continue;
+          }
+
+          const to = boxes[t];
+          if (Math.abs(t - idx) > 1) {
+            const sx = from.x + from.w / 2;
+            const ex = to.x + to.w / 2;
+            const sy = topY - 4;
+            const lift = 34 + Math.min(26, (Math.abs(t - idx) - 1) * 7);
+            const curveY = topY - lift;
+            diagram.appendChild(svgEl('path', {
+              d: `M ${sx} ${sy} Q ${(sx + ex) / 2} ${curveY} ${ex} ${sy}`,
+              fill: 'none', stroke, 'stroke-width': hot ? '2.2' : '1.6', 'marker-end': marker,
+            }));
+          } else {
+            const forward = t > idx;
+            const y = forward ? cy - 7 : cy + 7;
+            diagram.appendChild(svgEl('line', {
+              x1: forward ? from.x + from.w + 3 : from.x - 3, y1: y,
+              x2: forward ? to.x - 5 : to.x + to.w + 5, y2: y,
+              stroke, 'stroke-width': hot ? '2.2' : '1.5',
+              'stroke-dasharray': hot ? 'none' : '3 4', 'marker-end': marker,
+            }));
+          }
+        }
+
+        const drawGroup = (obj, position) => {
+          const groups = new Map();
+          for (const [name, slot] of Object.entries(obj)) {
+            if (slot === undefined || slot === null) continue;
+            if (!groups.has(slot)) groups.set(slot, []);
+            groups.get(slot).push(name);
+          }
+          for (const [slot, names] of groups.entries()) {
+            const b = boxes[slot];
+            if (!b) continue;
+            const center = b.x + b.w / 2;
+            const spacing = 74;
+            names.forEach((name, idx) => {
+              const st = STYLES[name];
+              const cx = center + (idx - (names.length - 1) / 2) * spacing;
+              const pw = Math.max(50, st.label.length * 8.2 + 18);
+              const py = position === 'top' ? 14 : topY + nodeH + 42;
+              diagram.appendChild(svgEl('rect', {
+                x: cx - pw / 2, y: py, width: pw, height: 24, rx: 12,
+                fill: st.bg, stroke: st.border, 'stroke-width': '1.5',
+              }));
+              diagram.appendChild(svgEl('text', {
+                x: cx, y: py + 16, 'text-anchor': 'middle', fill: st.text,
+                'font-family': 'ui-monospace, Menlo, monospace', 'font-size': '11', 'font-weight': '600',
+              }, st.label));
+              diagram.appendChild(svgEl('line', {
+                x1: cx, y1: position === 'top' ? py + 26 : py - 2,
+                x2: cx, y2: position === 'top' ? topY - 8 : topY + nodeH + 8,
+                stroke: st.arrow, 'stroke-width': '1.4', 'stroke-dasharray': '2 3', 'marker-end': st.marker,
+              }));
+            });
+          }
+        };
+
+        drawGroup(step.top, 'top');
+        drawGroup(step.bottom, 'bottom');
+      }
+
+      function renderDots() {
+        stepDots.replaceChildren();
+        steps.forEach((_, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'step-dot';
+          btn.textContent = String(idx);
+          btn.setAttribute('aria-label', `Go to step ${idx + 1} of ${steps.length}`);
+          if (idx === currentStep) btn.setAttribute('aria-current', 'step');
+          btn.addEventListener('click', () => { stopPlay(); currentStep = idx; render(); });
+          stepDots.appendChild(btn);
+        });
+      }
+
+      const KIND_ICONS = {
+        scan: '→',
+        cut: '✂',
+        rev: '↺',
+        stitch: '✓',
+        leftover: '•',
+      };
+
+      function render() {
+        const s = steps[currentStep];
+        phaseBadge.textContent = `${KIND_ICONS[s.kind] || '•'} ${s.phase}`;
+        phaseBadge.dataset.kind = s.kind;
+        counterPill.textContent = s.counter;
+        stepCounter.textContent = `Step ${currentStep + 1} of ${steps.length}`;
+        codePill.textContent = s.code;
+        actionTag.textContent = s.tag;
+        explainText.textContent = s.text;
+        prevBtn.disabled = currentStep === 0;
+        nextBtn.disabled = currentStep === steps.length - 1;
+        playBtn.disabled = steps.length <= 1;
+        renderDiagram(s);
+        renderDots();
+      }
+
+      function load(rawVals, kInputVal) {
+        stopPlay();
+        values = rawVals.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean).slice(0, 7);
+        const parsedK = Number(kInputVal);
+        kVal = Number.isFinite(parsedK) ? Math.trunc(parsedK) : 2;
+        listInput.value = values.join(', ');
+        kInput.value = String(kVal);
+        steps = buildSteps(values, kVal);
+        currentStep = 0;
+        render();
+      }
+
+      prevBtn.addEventListener('click', () => {
+        stopPlay();
+        if (currentStep > 0) { currentStep--; render(); }
+      });
+      nextBtn.addEventListener('click', () => {
+        stopPlay();
+        if (currentStep < steps.length - 1) { currentStep++; render(); }
+      });
+      resetBtn.addEventListener('click', () => {
+        stopPlay();
+        currentStep = 0;
+        render();
+      });
+      playBtn.addEventListener('click', () => {
+        if (timerId !== null) { stopPlay(); return; }
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (currentStep >= steps.length - 1) currentStep = 0;
+        render();
+        playBtn.textContent = 'Pause';
+        timerId = setInterval(() => {
+          if (currentStep < steps.length - 1) { currentStep++; render(); }
+          else stopPlay();
+        }, 1150);
+      });
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => load(btn.dataset.vals, btn.dataset.k));
+      });
+      customForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        load(listInput.value, kInput.value);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+        if (e.key === 'ArrowLeft' && currentStep > 0) { stopPlay(); currentStep--; render(); }
+        else if (e.key === 'ArrowRight' && currentStep < steps.length - 1) { stopPlay(); currentStep++; render(); }
+      });
+
+      steps = buildSteps(values, kVal);
+      render();
+    })();
+  </script>
+</body>
+</html>
