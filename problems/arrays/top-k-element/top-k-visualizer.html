@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Top K Frequent Elements Visualizer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-canvas: #0b0c10;
+      --bg-card: #12141a;
+      --bg-stage: #0d0f13;
+      --bg-pill: #181b22;
+      --border-subtle: #232734;
+      --border-strong: #343a4d;
+
+      --text-primary: #eef1f6;
+      --text-secondary: #c5cbd6;
+      --text-muted: #8b93a5;
+
+      --blue-solid: #26438e;
+      --blue-solid-hover: #3053ad;
+      --blue-outline: #60a5fa;
+      --blue-bg: #172754;
+      --blue-pill-bg: #16284c;
+      --blue-pill-text: #9cc4ff;
+
+      --green-border: #4ade80;
+      --green-bg: #0f291a;
+      --green-text: #86efac;
+
+      --amber-border: #fbbf24;
+      --amber-bg: #2b2108;
+      --amber-text: #fde68a;
+
+      --lavender-border: #c084fc;
+      --lavender-bg: #26183a;
+      --lavender-text: #e9d5ff;
+
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-pill: 999px;
+
+      --target-size: 36px;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-serif: Georgia, "Times New Roman", Times, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    @media (pointer: coarse) { :root { --target-size: 44px; } }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      overflow-wrap: break-word;
+      display: grid;
+      place-items: center;
+      padding: clamp(12px, 3vw, 28px);
+    }
+
+    main {
+      inline-size: min(100%, 1040px);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: clamp(14px, 2.5vw, 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      min-inline-size: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(0.95rem, 1.5vw, 1.05rem);
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.01em;
+      text-wrap: balance;
+    }
+
+    .phase-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-pill);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: clamp(0.9rem, 1.8vw, 1rem);
+      color: var(--text-primary);
+    }
+
+    .phase-badge[data-kind="count"]   { border-color: var(--blue-outline); }
+    .phase-badge[data-kind="bucket"]  { border-color: var(--lavender-border); }
+    .phase-badge[data-kind="collect"] { border-color: var(--amber-border); }
+    .phase-badge[data-kind="done"]    { border-color: var(--green-border); color: var(--green-text); }
+
+    .step-counter {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .stage-panel,
+    .side-panel,
+    .explain-panel {
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .stage-panel {
+      padding: clamp(12px, 2vw, 18px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .row { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; }
+
+    .row-title {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: baseline;
+    }
+
+    .row-title small {
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 400;
+      font-size: 0.78rem;
+    }
+
+    .cells {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-block-size: 48px;
+      align-items: flex-start;
+    }
+
+    .scroll-x {
+      overflow-x: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) var(--bg-stage);
+      padding-block-end: 4px;
+    }
+
+    .scroll-x:focus-visible { outline: 2px solid var(--blue-outline); outline-offset: 4px; border-radius: 8px; }
+
+    .scroll-x .cells { flex-wrap: nowrap; }
+
+    /* nums array cells */
+    .cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-inline-size: 52px;
+    }
+
+    .cell .idx {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .cell .box {
+      inline-size: 100%;
+      min-block-size: 40px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      border: 1.5px solid #4a5162;
+      background-color: #14171f;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 1rem;
+      text-align: center;
+      color: var(--text-primary);
+    }
+
+    .cell.done .box { color: var(--text-muted); border-color: var(--border-strong); }
+
+    .cell.cur .box {
+      background-color: var(--blue-bg);
+      border-color: var(--blue-outline);
+      border-width: 2.2px;
+      color: #ffffff;
+    }
+
+    .cell.cur .idx { color: var(--blue-pill-text); }
+
+    /* frequency map chips */
+    .chip {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border-strong);
+      background-color: var(--bg-pill);
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .chip b { color: var(--text-primary); font-weight: 600; }
+    .chip .cnt { color: var(--text-muted); }
+
+    .chip.hot {
+      border-color: var(--blue-outline);
+      background-color: var(--blue-pill-bg);
+    }
+
+    .chip.hot .cnt { color: var(--blue-pill-text); font-weight: 700; }
+
+    .chip.new-val {
+      border-color: var(--lavender-border);
+      background-color: var(--lavender-bg);
+    }
+
+    .chip.taken {
+      border-color: var(--green-border);
+      background-color: var(--green-bg);
+    }
+
+    .empty-note {
+      font-family: var(--font-serif);
+      font-style: italic;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      align-self: center;
+    }
+
+    /* buckets */
+    .bucket {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+      min-inline-size: 64px;
+    }
+
+    .bucket .bidx {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .bucket .bbody {
+      min-block-size: 64px;
+      padding: 6px;
+      border-radius: 12px;
+      border: 1.5px dashed #3a4153;
+      background-color: #0f1117;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: center;
+      justify-content: flex-start;
+    }
+
+    .bucket.has .bbody { border-style: solid; border-color: #4a5162; background-color: #14171f; }
+
+    .bucket.hot .bbody {
+      border-style: solid;
+      border-color: var(--amber-border);
+      background-color: var(--amber-bg);
+    }
+
+    .bucket.hot .bidx { color: var(--amber-text); font-weight: 700; }
+
+    .bucket.fresh .bbody {
+      border-style: solid;
+      border-color: var(--lavender-border);
+      background-color: var(--lavender-bg);
+    }
+
+    .bucket .item {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      padding: 2px 10px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-pill);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .bucket .item.taken {
+      background-color: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green-text);
+    }
+
+    .bucket .item.added {
+      background-color: var(--lavender-bg);
+      border-color: var(--lavender-border);
+      color: var(--lavender-text);
+    }
+
+    .bucket .item.skipped { opacity: 0.45; }
+
+    /* result */
+    .slot {
+      min-inline-size: 52px;
+      min-block-size: 40px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      border: 1.5px dashed #3a4153;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 1rem;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .slot.filled {
+      border-style: solid;
+      border-color: var(--green-border);
+      background-color: var(--green-bg);
+      color: var(--green-text);
+    }
+
+    .slot.just { box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25); }
+
+    .lower {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .side-panel {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-inline-size: 0;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .code-box {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+      overflow-x: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) var(--bg-stage);
+    }
+
+    .code-line {
+      display: block;
+      padding: 0 8px;
+      border-inline-start: 3px solid transparent;
+      border-radius: 4px;
+      white-space: pre;
+    }
+
+    .code-line.on {
+      background-color: var(--blue-pill-bg);
+      border-inline-start-color: var(--blue-outline);
+      color: #ffffff;
+    }
+
+    .explain-panel {
+      padding: clamp(14px, 2.2vw, 20px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-inline-size: 0;
+    }
+
+    .explain-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .code-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: clamp(0.8rem, 1.5vw, 0.92rem);
+      color: var(--blue-pill-text);
+      background-color: var(--blue-pill-bg);
+      border: 1.5px solid var(--blue-outline);
+      border-radius: var(--radius-pill);
+      padding: 6px 16px;
+      overflow-wrap: anywhere;
+    }
+
+    .action-tag {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .explain-text {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(0.95rem, 1.8vw, 1.04rem);
+      color: var(--text-secondary);
+      text-wrap: pretty;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .nav-buttons, .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: var(--radius-pill);
+      min-block-size: var(--target-size);
+      min-inline-size: var(--target-size);
+      padding: 8px 18px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-pill);
+      color: var(--text-primary);
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--blue-outline);
+      outline-offset: 2px;
+    }
+
+    button.primary {
+      background-color: var(--blue-solid);
+      border-color: #3f66c7;
+      color: #ffffff;
+    }
+
+    button.primary:hover:not(:disabled) { background-color: var(--blue-solid-hover); }
+
+    button.secondary:hover:not(:disabled) {
+      background-color: #202531;
+      border-color: #4b546d;
+    }
+
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .presets-wrap { display: flex; flex-direction: column; gap: 8px; }
+
+    .presets-label {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .preset-btn { padding: 4px 14px; font-size: 0.82rem; min-block-size: 32px; }
+
+    .preset-btn[aria-pressed="true"] {
+      border-color: var(--blue-outline);
+      background-color: var(--blue-pill-bg);
+      color: var(--blue-pill-text);
+    }
+
+    .step-dots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .step-dot {
+      padding: 0 10px;
+      inline-size: var(--target-size);
+      block-size: var(--target-size);
+      border-radius: 50%;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+    }
+
+    .step-dot:hover:not([aria-current="step"]) {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .step-dot[aria-current="step"] {
+      background-color: var(--blue-solid);
+      border: 2px solid var(--blue-outline);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .custom-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-block-start: 10px;
+      border-block-start: 1px solid var(--border-subtle);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .custom-form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .custom-form label {
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+    }
+
+    .custom-form input {
+      min-block-size: var(--target-size);
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-stage);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+    }
+
+    #nums-input { inline-size: min(260px, 60vw); }
+    #k-input { inline-size: 72px; }
+
+    .hint-text {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .warn { color: var(--amber-text); }
+
+    @media (max-width: 860px) { .lower { grid-template-columns: 1fr; } }
+
+    @media (max-width: 640px) {
+      .controls-row { flex-direction: column; align-items: stretch; }
+      .nav-buttons { justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="top-bar">
+      <div class="title-group">
+        <span id="phase-badge" class="phase-badge" data-kind="count">Initial Setup</span>
+        <h1>Top K Frequent Elements <code>topKFrequent(nums, k)</code></h1>
+      </div>
+      <span id="step-counter" class="step-counter">Step 1 of 1</span>
+    </header>
+
+    <section class="stage-panel" aria-label="Algorithm state">
+      <div class="row">
+        <h2 class="row-title">nums <small id="nums-meta"></small></h2>
+        <div id="nums-row" class="scroll-x" tabindex="0" role="region" aria-label="Input array (scrollable)">
+          <div id="nums-cells" class="cells"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <h2 class="row-title">freq map <small>value &rarr; count</small></h2>
+        <div id="freq-cells" class="cells"></div>
+      </div>
+
+      <div class="row">
+        <h2 class="row-title">buckets <small>index = frequency, holds the values with that frequency</small></h2>
+        <div id="buckets-row" class="scroll-x" tabindex="0" role="region" aria-label="Frequency buckets (scrollable)">
+          <div id="bucket-cells" class="cells"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <h2 class="row-title">result <small id="result-meta"></small></h2>
+        <div id="result-cells" class="cells"></div>
+      </div>
+    </section>
+
+    <div class="lower">
+      <section class="side-panel" aria-label="Code">
+        <h2 class="panel-title">Code (bucket sort, O(n))</h2>
+        <pre id="code-box" class="code-box"></pre>
+      </section>
+
+      <section class="explain-panel" aria-live="polite" aria-atomic="true">
+        <div class="explain-head">
+          <code id="code-pill" class="code-pill"></code>
+          <span id="action-tag" class="action-tag"></span>
+        </div>
+        <p id="explain-text" class="explain-text"></p>
+      </section>
+    </div>
+
+    <nav class="controls-row" aria-label="Step navigation">
+      <div class="nav-buttons">
+        <button id="prev-btn" class="primary" type="button">Previous</button>
+        <button id="next-btn" class="primary" type="button">Next Step</button>
+      </div>
+      <button id="reset-btn" class="secondary" type="button">Reset</button>
+    </nav>
+
+    <div id="step-dots" class="step-dots" role="group" aria-label="Jump to step"></div>
+
+    <div class="presets-wrap">
+      <span class="presets-label">Test cases</span>
+      <div id="presets" class="presets" role="group" aria-label="Preset test cases"></div>
+    </div>
+
+    <footer class="custom-bar">
+      <form id="custom-form" class="custom-form">
+        <label for="nums-input">nums:</label>
+        <input id="nums-input" type="text" value="1, 1, 1, 2, 2, 3" aria-describedby="list-hint" placeholder="e.g. 1, 1, 1, 2, 2, 3">
+        <label for="k-input">k:</label>
+        <input id="k-input" type="number" value="2" min="1" step="1">
+        <button class="secondary" type="submit">Apply</button>
+      </form>
+      <span id="list-hint" class="hint-text">Tip: Left / Right arrow keys step through (1–14 integers)</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const MAX_LEN = 14;
+
+      const phaseBadge = document.getElementById('phase-badge');
+      const stepCounter = document.getElementById('step-counter');
+      const numsCells = document.getElementById('nums-cells');
+      const numsMeta = document.getElementById('nums-meta');
+      const freqCells = document.getElementById('freq-cells');
+      const bucketCells = document.getElementById('bucket-cells');
+      const resultCells = document.getElementById('result-cells');
+      const resultMeta = document.getElementById('result-meta');
+      const codeBox = document.getElementById('code-box');
+      const codePill = document.getElementById('code-pill');
+      const actionTag = document.getElementById('action-tag');
+      const explainText = document.getElementById('explain-text');
+      const prevBtn = document.getElementById('prev-btn');
+      const nextBtn = document.getElementById('next-btn');
+      const resetBtn = document.getElementById('reset-btn');
+      const stepDots = document.getElementById('step-dots');
+      const presetsEl = document.getElementById('presets');
+      const customForm = document.getElementById('custom-form');
+      const numsInput = document.getElementById('nums-input');
+      const kInput = document.getElementById('k-input');
+      const listHint = document.getElementById('list-hint');
+
+      const DEFAULT_HINT = listHint.textContent;
+
+      // Mirrors the cases in index.test.ts
+      const PRESETS = [
+        { label: 'Example 1', nums: [1, 1, 1, 2, 2, 3], k: 2 },
+        { label: 'Example 2 (single)', nums: [1], k: 1 },
+        { label: 'k = 1', nums: [4, 4, 4, 6, 6, 7], k: 1 },
+        { label: 'Winner at end', nums: [7, 8, 8, 9, 9, 9], k: 2 },
+        { label: 'Interleaved', nums: [3, 1, 3, 2, 1, 3], k: 2 },
+        { label: 'Big gap', nums: [1, 1, 1, 1, 2, 2, 3], k: 2 },
+        { label: 'All same', nums: [5, 5, 5, 5], k: 1 },
+        { label: 'k = distinct (unique)', nums: [3, 1, 2], k: 3 },
+        { label: 'k = distinct (mixed)', nums: [1, 1, 1, 1, 2, 2, 3], k: 3 },
+        { label: 'Two elements', nums: [1, 2], k: 2 },
+        { label: 'Negatives', nums: [-1, -1, -2, -2, -2, 3], k: 2 },
+        { label: 'Zero', nums: [0, 0, 0, 1, 1, 2], k: 2 },
+        { label: 'Neg + 0 + pos', nums: [-5, 0, 0, 5, 5, 5, -5, -5, -5], k: 2 },
+        { label: 'Bounds ±10^4', nums: [10000, 10000, -10000, -10000, -10000, 0], k: 2 },
+        { label: 'Tie in top-k', nums: [1, 2, 3, 3, 4, 4], k: 2 },
+        { label: 'Tie below cutoff', nums: [9, 9, 9, 1, 2, 3], k: 1 },
+      ];
+
+      const CODE = [
+        'function topKFrequent(nums: number[], k: number): number[] {',          // 0
+        '  const freq = new Map<number, number>();',                              // 1
+        '  for (const num of nums) {',                                            // 2
+        '    freq.set(num, (freq.get(num) ?? 0) + 1);',                           // 3
+        '  }',                                                                    // 4
+        '  const buckets: number[][] =',                                          // 5
+        '    Array.from({ length: nums.length + 1 }, () => []);',                 // 6
+        '  for (const [num, count] of freq) {',                                   // 7
+        '    buckets[count]!.push(num);',                                         // 8
+        '  }',                                                                    // 9
+        '  const result: number[] = [];',                                         // 10
+        '  for (let f = buckets.length - 1; f > 0 && result.length < k; f--) {',  // 11
+        '    for (const num of buckets[f]!) {',                                   // 12
+        '      result.push(num);',                                                // 13
+        '      if (result.length === k) return result;',                          // 14
+        '    }',                                                                  // 15
+        '  }',                                                                    // 16
+        '  return result;',                                                       // 17
+        '}',                                                                      // 18
+      ];
+
+      const L = { COUNT: 3, BUCKETS: 6, FILL: 8, RESULT: 10, SCAN: 11, PUSH: 13, RETURN: 14 };
+
+      let nums = PRESETS[0].nums.slice();
+      let k = PRESETS[0].k;
+      let steps = [];
+      let currentStep = 0;
+      let activePreset = 0;
+
+      /**
+       * One snapshot per "thing worth pausing on".
+       * freq: [value, count][] in insertion order
+       * buckets: number[][] (index = frequency, length n + 1)
+       */
+      function buildSteps(arr, kk) {
+        const n = arr.length;
+        const out = [];
+
+        const base = () => ({
+          cur: null,
+          freq: [],
+          hotKey: null,
+          newKey: null,
+          buckets: null,
+          hotBucket: null,
+          freshBucket: null,
+          freshValue: null,
+          result: [],
+          justSlot: null,
+          takenValues: [],
+          skipped: [],
+        });
+
+        if (n === 0) {
+          out.push({
+            ...base(), kind: 'done', phase: 'Empty Input', line: L.RETURN + 3,
+            code: 'return result;  // []', tag: 'Nothing to do',
+            text: 'nums is empty, so there are no values to rank and the result is an empty array. (The problem constraints guarantee at least one element.)',
+          });
+          return out;
+        }
+
+        const freq = new Map();
+        const snap = () => [...freq.entries()];
+
+        out.push({
+          ...base(), kind: 'count', phase: 'Initial Setup', line: L.COUNT - 2,
+          code: `topKFrequent([${arr.join(', ')}], ${kk})`, tag: 'Start',
+          text: `We need the ${kk} most frequent value${kk === 1 ? '' : 's'}. Plan: (1) count each value, (2) group values by their count into buckets, (3) read buckets from the highest frequency down until we have ${kk} value${kk === 1 ? '' : 's'}. No sorting needed, so it stays O(n).`,
+        });
+
+        // Phase 1: count
+        arr.forEach((num, i) => {
+          const had = freq.has(num);
+          const next = (freq.get(num) ?? 0) + 1;
+          freq.set(num, next);
+          out.push({
+            ...base(), kind: 'count', phase: `Count · nums[${i}] = ${num}`, line: L.COUNT,
+            code: `freq.set(${num}, ${had ? next - 1 : 0} + 1)  // ${next}`,
+            tag: had ? `${num}: ${next - 1} → ${next}` : `${num}: new, 1`,
+            text: had
+              ? `${num} was already in the map with count ${next - 1}, so bump it to ${next}.`
+              : `${num} has not been seen before. freq.get(${num}) is undefined, so ?? 0 gives 0, and the new count is 1.`,
+            cur: i, freq: snap(), hotKey: num, newKey: had ? null : num,
+          });
+        });
+
+        const distinct = freq.size;
+
+        // Phase 2: buckets
+        const buckets = Array.from({ length: n + 1 }, () => []);
+        out.push({
+          ...base(), kind: 'bucket', phase: 'Bucket · Create', line: L.BUCKETS,
+          code: `buckets = Array.from({ length: ${n} + 1 }, () => [])`,
+          tag: `${n + 1} empty buckets`,
+          text: `A value can appear at most n = ${n} times, so frequencies run from 1 to ${n}. Make n + 1 = ${n + 1} buckets so a count can be used directly as the index (bucket 0 stays unused). Bucket f will hold every value that appears exactly f times.`,
+          freq: snap(), buckets: buckets.map((b) => b.slice()),
+        });
+
+        for (const [num, count] of freq.entries()) {
+          buckets[count].push(num);
+          out.push({
+            ...base(), kind: 'bucket', phase: `Bucket · Place ${num}`, line: L.FILL,
+            code: `buckets[${count}].push(${num})`,
+            tag: `${num} → bucket ${count}`,
+            text: `${num} appears ${count} time${count === 1 ? '' : 's'}, so it goes into bucket ${count}.${buckets[count].length > 1 ? ` That bucket now holds ${buckets[count].length} values: they are tied on frequency.` : ''}`,
+            freq: snap(), hotKey: num, buckets: buckets.map((b) => b.slice()),
+            freshBucket: count, freshValue: num,
+          });
+        }
+
+        // Phase 3: collect
+        const result = [];
+        const taken = [];
+        out.push({
+          ...base(), kind: 'collect', phase: 'Collect · Init', line: L.RESULT,
+          code: 'const result: number[] = [];',
+          tag: `Need ${kk}`,
+          text: `Start with an empty result. Now scan the buckets from the highest index (${n}) down toward 1. The first values we meet are the most frequent.`,
+          freq: snap(), buckets: buckets.map((b) => b.slice()),
+        });
+
+        let finished = false;
+        for (let f = n; f > 0 && !finished; f--) {
+          const bucket = buckets[f];
+          if (bucket.length === 0) {
+            out.push({
+              ...base(), kind: 'collect', phase: `Collect · Bucket ${f}`, line: L.SCAN,
+              code: `f = ${f}  // buckets[${f}] is empty`,
+              tag: 'Empty, skip',
+              text: `No value appears exactly ${f} time${f === 1 ? '' : 's'}. Move on to bucket ${f - 1}. (Result so far: ${result.length} of ${kk}.)`,
+              freq: snap(), buckets: buckets.map((b) => b.slice()), hotBucket: f,
+              result: result.slice(), takenValues: taken.slice(),
+            });
+            continue;
+          }
+
+          for (let idx = 0; idx < bucket.length; idx++) {
+            const num = bucket[idx];
+            result.push(num);
+            taken.push(num);
+            const reached = result.length === kk;
+            const leftover = bucket.slice(idx + 1);
+            out.push({
+              ...base(),
+              kind: reached ? 'done' : 'collect',
+              phase: reached ? 'Complete · Return' : `Collect · Bucket ${f}`,
+              line: reached ? L.RETURN : L.PUSH,
+              code: reached ? `result.length === ${kk}  →  return [${result.join(', ')}]` : `result.push(${num})`,
+              tag: reached ? 'Reached k, return' : `Take ${num}`,
+              text: reached
+                ? `${num} (count ${f}) is the ${kk}${kk === 1 ? 'st' : 'th'} value taken, so result.length === k and we return [${result.join(', ')}] immediately without looking at lower buckets.${leftover.length ? ` Note: bucket ${f} still had ${leftover.join(', ')} tied with ${num}. LeetCode guarantees the answer is unique, so a valid input never cuts a tie in half.` : ''}`
+                : `${num} appears ${f} time${f === 1 ? '' : 's'}: take it. Result so far: [${result.join(', ')}] (${result.length} of ${kk}).`,
+              freq: snap(), buckets: buckets.map((b) => b.slice()), hotBucket: f,
+              result: result.slice(), justSlot: result.length - 1, takenValues: taken.slice(),
+              skipped: reached ? leftover : [],
+            });
+            if (reached) { finished = true; break; }
+          }
+        }
+
+        if (!finished) {
+          out.push({
+            ...base(), kind: 'done', phase: 'Complete · Return', line: L.RETURN + 3,
+            code: `return [${result.join(', ')}]`, tag: 'Ran out of buckets',
+            text: `All buckets were scanned but only ${result.length} of ${kk} values exist (k was larger than the number of distinct values, which the problem forbids).`,
+            freq: snap(), buckets: buckets.map((b) => b.slice()),
+            result: result.slice(), takenValues: taken.slice(),
+          });
+        }
+
+        return out;
+      }
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function render() {
+        const step = steps[currentStep];
+        const n = nums.length;
+
+        phaseBadge.textContent = step.phase;
+        phaseBadge.dataset.kind = step.kind;
+        stepCounter.textContent = `Step ${currentStep + 1} of ${steps.length}`;
+        codePill.textContent = step.code;
+        actionTag.textContent = step.tag;
+        explainText.textContent = step.text;
+        prevBtn.disabled = currentStep === 0;
+        nextBtn.disabled = currentStep === steps.length - 1;
+
+        // nums
+        numsMeta.textContent = `n = ${n}, k = ${k}`;
+        numsCells.replaceChildren();
+        nums.forEach((v, i) => {
+          const cell = el('div', 'cell');
+          if (step.cur === i) cell.classList.add('cur');
+          else if (step.kind !== 'count' || (step.cur !== null && i < step.cur)) cell.classList.add('done');
+          cell.append(el('span', 'idx', String(i)), el('div', 'box', String(v)));
+          numsCells.appendChild(cell);
+        });
+
+        // freq map
+        freqCells.replaceChildren();
+        if (step.freq.length === 0) {
+          freqCells.appendChild(el('span', 'empty-note', 'empty'));
+        } else {
+          for (const [v, c] of step.freq) {
+            const chip = el('span', 'chip');
+            if (step.hotKey === v) chip.classList.add(step.newKey === v ? 'new-val' : 'hot');
+            if (step.takenValues.includes(v)) chip.classList.add('taken');
+            chip.append(el('b', '', String(v)), el('span', '', '×'), el('span', 'cnt', String(c)));
+            freqCells.appendChild(chip);
+          }
+        }
+
+        // buckets
+        bucketCells.replaceChildren();
+        if (!step.buckets) {
+          bucketCells.appendChild(el('span', 'empty-note', 'not created yet'));
+        } else {
+          for (let f = 1; f <= n; f++) {
+            const items = step.buckets[f];
+            const b = el('div', 'bucket');
+            if (items.length) b.classList.add('has');
+            if (step.hotBucket === f) b.classList.add('hot');
+            if (step.freshBucket === f) b.classList.add('fresh');
+            const body = el('div', 'bbody');
+            items.forEach((v) => {
+              const it = el('span', 'item', String(v));
+              if (step.takenValues.includes(v)) it.classList.add('taken');
+              else if (step.freshBucket === f && step.freshValue === v) it.classList.add('added');
+              if (step.skipped.includes(v)) it.classList.add('skipped');
+              body.appendChild(it);
+            });
+            b.append(el('span', 'bidx', String(f)), body);
+            bucketCells.appendChild(b);
+          }
+        }
+
+        // result
+        resultMeta.textContent = `${step.result.length} of ${k}`;
+        resultCells.replaceChildren();
+        for (let i = 0; i < k; i++) {
+          const slot = el('div', 'slot');
+          if (i < step.result.length) {
+            slot.classList.add('filled');
+            slot.textContent = String(step.result[i]);
+            if (step.justSlot === i) slot.classList.add('just');
+          } else {
+            slot.textContent = '·';
+          }
+          resultCells.appendChild(slot);
+        }
+
+        // code
+        codeBox.replaceChildren();
+        CODE.forEach((line, idx) => {
+          const row = el('span', 'code-line' + (idx === step.line ? ' on' : ''), line === '' ? ' ' : line);
+          codeBox.appendChild(row);
+        });
+
+        // dots
+        stepDots.replaceChildren();
+        steps.forEach((_, idx) => {
+          const btn = el('button', 'step-dot', String(idx));
+          btn.type = 'button';
+          btn.setAttribute('aria-label', `Go to step ${idx + 1} of ${steps.length}`);
+          if (idx === currentStep) btn.setAttribute('aria-current', 'step');
+          btn.addEventListener('click', () => { currentStep = idx; render(); });
+          stepDots.appendChild(btn);
+        });
+
+        // preset pressed state
+        presetsEl.querySelectorAll('button').forEach((b, i) => {
+          b.setAttribute('aria-pressed', String(i === activePreset));
+        });
+      }
+
+      function load(newNums, newK, presetIdx) {
+        const distinct = new Set(newNums).size;
+        let hint = DEFAULT_HINT;
+        let kk = Math.trunc(Number(newK));
+        if (!Number.isFinite(kk) || kk < 1) kk = 1;
+        if (distinct > 0 && kk > distinct) {
+          kk = distinct;
+          listHint.classList.add('warn');
+          hint = `k was larger than the ${distinct} distinct values, so it was set to ${distinct}.`;
+        } else {
+          listHint.classList.remove('warn');
+        }
+        listHint.textContent = hint;
+
+        nums = newNums;
+        k = kk;
+        activePreset = presetIdx;
+        numsInput.value = nums.join(', ');
+        kInput.value = String(k);
+        steps = buildSteps(nums, k);
+        currentStep = 0;
+        render();
+      }
+
+      PRESETS.forEach((p, idx) => {
+        const btn = el('button', 'secondary preset-btn', p.label);
+        btn.type = 'button';
+        btn.title = `nums = [${p.nums.join(', ')}], k = ${p.k}`;
+        btn.addEventListener('click', () => load(p.nums.slice(), p.k, idx));
+        presetsEl.appendChild(btn);
+      });
+
+      prevBtn.addEventListener('click', () => { if (currentStep > 0) { currentStep--; render(); } });
+      nextBtn.addEventListener('click', () => { if (currentStep < steps.length - 1) { currentStep++; render(); } });
+      resetBtn.addEventListener('click', () => { currentStep = 0; render(); });
+
+      document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag === 'INPUT') return;
+        if (e.key === 'ArrowLeft' && currentStep > 0) { currentStep--; render(); }
+        else if (e.key === 'ArrowRight' && currentStep < steps.length - 1) { currentStep++; render(); }
+      });
+
+      customForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const parsed = numsInput.value
+          .split(/[,\s]+/)
+          .filter(Boolean)
+          .map(Number)
+          .filter((v) => Number.isInteger(v))
+          .slice(0, MAX_LEN);
+        load(parsed, kInput.value, -1);
+      });
+
+      load(PRESETS[0].nums.slice(), PRESETS[0].k, 0);
+    })();
+  </script>
+</body>
+</html>
