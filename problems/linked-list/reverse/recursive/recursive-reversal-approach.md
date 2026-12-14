@@ -43,12 +43,12 @@ recursiveReverse(node: ListNode<T> | null = this.head) {
 }
 ```
 
-| # | Bug | Why it breaks | Fix |
-|---|---|---|---|
-| 1 | Inverted base case: `node.next !== null` | Returns on every node that **has** a next. On `10 -> 20 -> ...` the first call returns immediately and nothing is reversed. | `node.next === null` (stop at the **last** node) |
-| 2 | Returns `void` but is assigned to `ListNode<T>` | The new head can never travel back up the call stack. TypeScript flags the assignment too. | Return type `ListNode<T> \| null`, and `return node` / `return newHead` |
-| 3 | `newHead.next = node` | `newHead` is the old **tail** and it never changes. This keeps rewriting the same node instead of flipping the link between `node` and `node.next`. | `node.next.next = node` |
-| 4 | `head` / `tail` never updated | Even with correct links, `this.head` still points at the old head, which is now the last node, so `print()` shows only `10`. | Wrapper `reverse()` sets `this.tail = this.head` and `this.head = recursiveReverse(this.head)` |
+| #   | Bug                                             | Why it breaks                                                                                                                                       | Fix                                                                                            |
+| --- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 1   | Inverted base case: `node.next !== null`        | Returns on every node that **has** a next. On `10 -> 20 -> ...` the first call returns immediately and nothing is reversed.                         | `node.next === null` (stop at the **last** node)                                               |
+| 2   | Returns `void` but is assigned to `ListNode<T>` | The new head can never travel back up the call stack. TypeScript flags the assignment too.                                                          | Return type `ListNode<T> \| null`, and `return node` / `return newHead`                        |
+| 3   | `newHead.next = node`                           | `newHead` is the old **tail** and it never changes. This keeps rewriting the same node instead of flipping the link between `node` and `node.next`. | `node.next.next = node`                                                                        |
+| 4   | `head` / `tail` never updated                   | Even with correct links, `this.head` still points at the old head, which is now the last node, so `print()` shows only `10`.                        | Wrapper `reverse()` sets `this.tail = this.head` and `this.head = recursiveReverse(this.head)` |
 
 ---
 
@@ -88,18 +88,18 @@ Input: `head -> [10] -> [20] -> [30] -> null`
 
 **Going down (no links change):**
 
-| Call | `node` | `node.next` | Action |
-|---|---|---|---|
-| `rev(10)` | 10 | 20 | not base, recurse |
-| `rev(20)` | 20 | 30 | not base, recurse |
-| `rev(30)` | 30 | `null` | **base case, return 30** |
+| Call      | `node` | `node.next` | Action                   |
+| --------- | ------ | ----------- | ------------------------ |
+| `rev(10)` | 10     | 20          | not base, recurse        |
+| `rev(20)` | 20     | 30          | not base, recurse        |
+| `rev(30)` | 30     | `null`      | **base case, return 30** |
 
 **Coming back up (all the work):**
 
-| Frame | `newHead` | `node.next.next = node` | `node.next = null` | List state |
-|---|---|---|---|---|
-| `rev(20)` | 30 | `30.next = 20` | `20.next = null` | `30 -> 20 -> null` |
-| `rev(10)` | 30 | `20.next = 10` | `10.next = null` | `30 -> 20 -> 10 -> null` |
+| Frame     | `newHead` | `node.next.next = node` | `node.next = null` | List state               |
+| --------- | --------- | ----------------------- | ------------------ | ------------------------ |
+| `rev(20)` | 30        | `30.next = 20`          | `20.next = null`   | `30 -> 20 -> null`       |
+| `rev(10)` | 30        | `20.next = 10`          | `10.next = null`   | `30 -> 20 -> 10 -> null` |
 
 - Back in `reverse()`: `this.head = 30`, `this.tail = 10`.
 - Result: `head -> [30] -> [20] -> [10] -> null`.
@@ -137,10 +137,10 @@ The stack grows to depth 3, then each frame resumes, flips one link, and returns
 5. **What happens if you forget `node.next = null`?**
    - The old head keeps pointing at the second node, which now points back at it. That is a cycle, and any traversal loops forever.
 6. **What problems build on this?**
-   - *Reverse Linked List II* (reverse between `left` and `right`)
-   - *Reverse Nodes in k-Group* (reverse each chunk recursively, then link chunks)
-   - *Palindrome Linked List* (recursion can compare from both ends using the call stack)
-   - *Reorder List*
+   - _Reverse Linked List II_ (reverse between `left` and `right`)
+   - _Reverse Nodes in k-Group_ (reverse each chunk recursively, then link chunks)
+   - _Palindrome Linked List_ (recursion can compare from both ends using the call stack)
+   - _Reorder List_
 
 ---
 

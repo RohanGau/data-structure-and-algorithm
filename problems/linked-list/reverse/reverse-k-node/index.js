@@ -1,83 +1,83 @@
 export class ListNode {
-    value;
-    next = null;
+  value;
+  next = null;
 
-    constructor(value) {
-        this.value = value;
-    }
+  constructor(value) {
+    this.value = value;
+  }
 }
 
 export class LinkedList {
-    head = null;
-    tail = null;
-    length = 0;
-    constructor() {}
+  head = null;
+  tail = null;
+  length = 0;
+  constructor() {}
 
-    append(value) {
-        const newNode = new ListNode(value);
-        if(!this.head || !this.tail) {
-            this.head = newNode;
-            this.tail = newNode;
+  append(value) {
+    const newNode = new ListNode(value);
+    if (!this.head || !this.tail) {
+      this.head = newNode;
+      this.tail = newNode;
+    } else {
+      this.tail.next = newNode;
+      this.tail = newNode;
+    }
+    this.length++;
+  }
+
+  print() {
+    if (!this.head) return;
+    let list = [];
+
+    let curr = this.head;
+    while (curr !== null) {
+      list.push(curr.value);
+      curr = curr?.next;
+    }
+
+    console.log(list.join('-->'));
+  }
+
+  reverseKNode(k) {
+    if (!this.head || k <= 1) return;
+    let i = 1;
+    let newNode = null;
+    let curr = this.head;
+    let head = this.head;
+    let prevGroupTail = null;
+    while (curr !== null) {
+      if (i === k) {
+        const next = curr.next;
+        curr.next = null;
+        const node = reverse(head);
+        if (prevGroupTail === null) {
+          newNode = node;
         } else {
-            this.tail.next = newNode;
-            this.tail = newNode;
+          prevGroupTail.next = node;
         }
-        this.length++;
+        head.next = next;
+        prevGroupTail = head;
+        i = 1;
+        head = next;
+        curr = next;
+      } else {
+        i++;
+        curr = curr.next;
+      }
     }
 
-    print() {
-        if(!this.head) return;
-        let list = [];
-
-        let curr = this.head;
-        while(curr !== null) {
-            list.push(curr.value);
-            curr = curr?.next;
-        }
-
-        console.log(list.join('-->'));
+    function reverse(node = null) {
+      if (node === null || node.next === null) return node;
+      const newNode = reverse(node.next);
+      node.next.next = node;
+      node.next = null;
+      return newNode;
     }
 
-    reverseKNode(k) {
-        if(!this.head || k <= 1) return;
-        let i = 1;
-        let newNode = null;
-        let curr = this.head;
-        let head = this.head;
-        let prevGroupTail = null;
-        while(curr !== null) {
-            if(i === k) {
-                const next = curr.next;
-                curr.next = null;
-                const node = reverse(head);
-                if(prevGroupTail === null) {
-                    newNode = node;
-                } else {
-                    prevGroupTail.next = node;
-                }
-                head.next = next;
-                prevGroupTail = head;
-                i = 1;
-                head = next;
-                curr = next;
-            } else {
-                i++;
-                curr = curr.next;
-            }
-        }
-
-        function reverse(node = null) {
-            if(node === null || node.next === null) return node;
-            const newNode = reverse(node.next);
-            node.next.next = node;
-            node.next = null;
-            return newNode;
-        }
-
-        if(newNode !== null) {
-            this.head = newNode;
-        }
+    if (newNode !== null) {
+      this.head = newNode;
     }
+  }
 }
 
 const list = new LinkedList();

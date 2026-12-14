@@ -13,15 +13,18 @@ This note maps directly to `reverseInBetween(left, right)` in [`index.ts`](./ind
 ## 2. Walkthrough of Your Current Code (3 Phases)
 
 ### Guards (Always state these before coding)
+
 ```ts
 if (this.head === null) return;
 if (this.head.next === null) return;
 if (left < 1 || right > this.length || left >= right) return;
 ```
+
 - Empty or single-node lists have nothing to reverse.
 - Out-of-bounds or `left >= right` exits immediately before modifying any `.next` pointer (preventing accidental truncation if `right < left`).
 
 ### Phase 1: Isolate `[left .. right]` and Capture 4 Boundary Pointers
+
 ```ts
 let leftPreviousNode: ListNode<T> | null = null;
 let rightNextNode: ListNode<T> | null = null;
@@ -32,55 +35,62 @@ let i = 1;
 let prev: ListNode<T> | null = null;
 
 while (curr !== null) {
-    if (left === i) {
-        leftPreviousNode = prev;
-        leftNode = curr;
-    }
-    if (right === i) {
-        rightNextNode = curr.next;
-        curr.next = null; // isolate sublist so Phase 2 stops cleanly at null
-        break;
-    }
-    i++;
-    prev = curr;
-    curr = curr.next;
+  if (left === i) {
+    leftPreviousNode = prev;
+    leftNode = curr;
+  }
+  if (right === i) {
+    rightNextNode = curr.next;
+    curr.next = null; // isolate sublist so Phase 2 stops cleanly at null
+    break;
+  }
+  i++;
+  prev = curr;
+  curr = curr.next;
 }
 ```
+
 Why cutting `curr.next = null` at `right` is smart:
+
 - It turns `[left .. right]` into a standalone linked list ending in `null`, so Phase 2 can reuse the exact standard `while (curr !== null)` reversal loop with zero extra counter logic!
 
 ### Phase 2: Reverse the Isolated Sublist
+
 ```ts
 prev = null;
 const tail: ListNode<T> | null = leftNode; // leftNode becomes the end of the reversed segment
 curr = leftNode;
 while (curr !== null) {
-    const next = curr.next;
-    curr.next = prev;
-    prev = curr;
-    curr = next;
+  const next = curr.next;
+  curr.next = prev;
+  prev = curr;
+  curr = next;
 }
 ```
+
 - When the loop finishes:
   - **`prev`** is the **new front** of the reversed sublist (originally position `right`).
   - **`tail`** (`leftNode`) is the **new end** of the reversed sublist (originally position `left`).
 
 ### Phase 3: Re-Stitch Prefix, Suffix, `head`, and `tail`
+
 ```ts
 if (tail !== null) {
-    tail.next = rightNextNode;
-    if (rightNextNode === null) {
-        this.tail = tail;       // reversed all the way to the end
-    }
+  tail.next = rightNextNode;
+  if (rightNextNode === null) {
+    this.tail = tail; // reversed all the way to the end
+  }
 }
 
 if (leftPreviousNode !== null) {
-    leftPreviousNode.next = prev;
+  leftPreviousNode.next = prev;
 } else {
-    this.head = prev;           // left === 1, so head moved to prev
+  this.head = prev; // left === 1, so head moved to prev
 }
 ```
+
 Explain both boundary updates clearly in an interview:
+
 1. **`left === 1` (`leftPreviousNode === null`)**: There is no node before position `1`, so `this.head` must move to `prev`.
 2. **`right === this.length` (`rightNextNode === null`)**: We reversed up to the end of the list, so `this.tail` must move to `tail` (`leftNode`) so future `append()` calls stay `O(1)` and valid.
 
@@ -119,4 +129,4 @@ Explain both boundary updates clearly in an interview:
 
 ---
 
-> **See also:** [`reverse-between-visualizer.html`](./reverse-between-visualizer.html) | [`reverse-pointer-approach.md`](../reverse/pointer/reverse-pointer-approach.md) | [`reverse-variations.md`](../reverse/reverse-variations.md)
+> **See also:** [`reverse-between-visualizer.html`](./reverse-between-visualizer.html) | [`reverse-pointer-approach.md`](../pointer/reverse-pointer-approach.md) | [`reverse-variations.md`](../reverse-variations.md)

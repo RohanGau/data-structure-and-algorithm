@@ -42,10 +42,22 @@ describe('recursiveReversal — LinkedList.reverse()', () => {
 
   it.each<[number[], number[]]>([
     [[1], [1]],
-    [[1, 2], [2, 1]],
-    [[1, 2, 3], [3, 2, 1]],
-    [[1, 2, 3, 4, 5], [5, 4, 3, 2, 1]],
-    [[10, 20, 30, 40, 50, 60], [60, 50, 40, 30, 20, 10]],
+    [
+      [1, 2],
+      [2, 1],
+    ],
+    [
+      [1, 2, 3],
+      [3, 2, 1],
+    ],
+    [
+      [1, 2, 3, 4, 5],
+      [5, 4, 3, 2, 1],
+    ],
+    [
+      [10, 20, 30, 40, 50, 60],
+      [60, 50, 40, 30, 20, 10],
+    ],
   ])('reverses %j -> %j', (input, expected) => {
     const l = buildList(input);
     l.reverse();
@@ -85,9 +97,18 @@ describe('recursiveReversal — LinkedList.reverse()', () => {
     it.each<[number[], number[]]>([
       [[], []],
       [[1], [1]],
-      [[1, 2], [2, 1]],
-      [[1, 2, 3], [3, 2, 1]],
-      [[1, 2, 3, 4, 5], [5, 4, 3, 2, 1]],
+      [
+        [1, 2],
+        [2, 1],
+      ],
+      [
+        [1, 2, 3],
+        [3, 2, 1],
+      ],
+      [
+        [1, 2, 3, 4, 5],
+        [5, 4, 3, 2, 1],
+      ],
     ])('tail-recursively reverses %j -> %j', (input, expected) => {
       const l = buildList(input);
       l.tail = l.head;

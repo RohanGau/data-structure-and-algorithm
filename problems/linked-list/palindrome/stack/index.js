@@ -1,57 +1,57 @@
 export class ListNode {
-    constructor(value) {
-        this.value = value;
-        this.next = null;
-    }
+  constructor(value) {
+    this.value = value;
+    this.next = null;
+  }
 }
 
 export class LinkedList {
-    head = null;
+  head = null;
 
-    constructor() {}
+  constructor() {}
 
-    append(value) {
-        const newNode = new ListNode(value);
-        if(this.head === null) {
-            this.head = newNode;
-            return;
-        }
-
-        let curr = this.head;
-        while(curr.next !== null) {
-            curr = curr.next;
-        }
-        curr.next = newNode;
+  append(value) {
+    const newNode = new ListNode(value);
+    if (this.head === null) {
+      this.head = newNode;
+      return;
     }
 
-    print() {
-        const list = [];
-        let curr = this.head;
-        while(curr !== null) {
-            list.push(curr.value);
-            curr = curr.next;
-        }
+    let curr = this.head;
+    while (curr.next !== null) {
+      curr = curr.next;
+    }
+    curr.next = newNode;
+  }
 
-        console.log(list.join("-->"));
+  print() {
+    const list = [];
+    let curr = this.head;
+    while (curr !== null) {
+      list.push(curr.value);
+      curr = curr.next;
     }
 
-    isPalindrome() {
-        const values = [];
-        let curr = this.head;
-        while(curr !== null) {
-            values.push(curr.value);
-            curr = curr.next;
-        }
-        curr = this.head;
-        while(curr !== null) {
-            if(curr.value !== values.pop()) {
-                return false;
-            }
-            curr = curr.next;
-        }
+    console.log(list.join('-->'));
+  }
 
-        return true;
+  isPalindrome() {
+    const values = [];
+    let curr = this.head;
+    while (curr !== null) {
+      values.push(curr.value);
+      curr = curr.next;
     }
+    curr = this.head;
+    while (curr !== null) {
+      if (curr.value !== values.pop()) {
+        return false;
+      }
+      curr = curr.next;
+    }
+
+    return true;
+  }
 }
 
 const list = new LinkedList();
@@ -61,4 +61,4 @@ list.append(30);
 list.append(20);
 list.append(10);
 list.print();
-console.log("is Palindrome :", list.isPalindrome());
+console.log('is Palindrome :', list.isPalindrome());

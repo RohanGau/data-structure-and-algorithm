@@ -10,7 +10,11 @@ beforeAll(() => esbuild.initialize({}));
 
 async function bundleIt(entry: string, files: Record<string, string>) {
   const r = await esbuild.build({
-    entryPoints: [entry], bundle: true, write: false, format: 'iife', logLevel: 'silent',
+    entryPoints: [entry],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    logLevel: 'silent',
     plugins: [makeVirtualFsPlugin(files)],
   });
   return r.outputFiles[0]!.text;
@@ -26,7 +30,10 @@ async function execute(code: string) {
     addEventListener: () => {},
   };
   const ctx = vm.createContext({ self, performance, setTimeout, console: {} });
-  vm.runInContext(`${HARNESS}\ntry {\n${code}\n} catch (e) { __dsa.fail(e); }\n__dsa.finish();`, ctx);
+  vm.runInContext(
+    `${HARNESS}\ntry {\n${code}\n} catch (e) { __dsa.fail(e); }\n__dsa.finish();`,
+    ctx
+  );
   await done;
   return messages;
 }
@@ -55,7 +62,9 @@ describe('playground runner', () => {
           it.todo('later');
         });`,
     };
-    const msgs = (await execute(await bundleIt('a/sum.test.ts', files))).filter((m) => m.type === 'test');
+    const msgs = (await execute(await bundleIt('a/sum.test.ts', files))).filter(
+      (m) => m.type === 'test'
+    );
     expect(msgs.map((m) => [m.name, m.status])).toEqual([
       ['sum › sum(1, 2) -> 3', 'pass'],
       ['sum › sum(2, 2) -> 5', 'fail'],
@@ -69,11 +78,15 @@ describe('playground runner', () => {
   });
 
   it('reports a missing relative import', async () => {
-    await expect(bundleIt('a/y.ts', { 'a/y.ts': `import './nope.ts';` })).rejects.toThrow(/Cannot find/);
+    await expect(bundleIt('a/y.ts', { 'a/y.ts': `import './nope.ts';` })).rejects.toThrow(
+      /Cannot find/
+    );
   });
 
   it('rejects bare package imports with a clear message', async () => {
-    await expect(bundleIt('a/y.ts', { 'a/y.ts': `import 'lodash';` })).rejects.toThrow(/only relative files/);
+    await expect(bundleIt('a/y.ts', { 'a/y.ts': `import 'lodash';` })).rejects.toThrow(
+      /only relative files/
+    );
   });
 });
 
@@ -90,36 +103,52 @@ describe('harness extras', () => {
           it('rejects', async () => { await expect(Promise.reject(new Error('x'))).rejects.toThrow('x'); });
         });`,
     };
-    const msgs = (await execute(await bundleIt('a/h.test.ts', files))).filter((m) => m.type === 'test');
+    const msgs = (await execute(await bundleIt('a/h.test.ts', files))).filter(
+      (m) => m.type === 'test'
+    );
     expect(msgs.map((m) => [m.name, m.status])).toEqual([
-      ['s › first', 'skipped'], ['s › second', 'pass'], ['s › rejects', 'skipped'],
+      ['s › first', 'skipped'],
+      ['s › second', 'pass'],
+      ['s › rejects', 'skipped'],
     ]);
   });
 
   it('beforeEach runs for every test', async () => {
-    const files = { 'a/h.test.ts': `
+    const files = {
+      'a/h.test.ts': `
       import { it, expect, beforeEach } from 'vitest';
       let n = 0; beforeEach(() => { n++; });
-      it('a', () => expect(n).toBe(1)); it('b', () => expect(n).toBe(2));` };
-    const msgs = (await execute(await bundleIt('a/h.test.ts', files))).filter((m) => m.type === 'test');
+      it('a', () => expect(n).toBe(1)); it('b', () => expect(n).toBe(2));`,
+    };
+    const msgs = (await execute(await bundleIt('a/h.test.ts', files))).filter(
+      (m) => m.type === 'test'
+    );
     expect(msgs.map((m) => m.status)).toEqual(['pass', 'pass']);
   });
 
   it('does not resolve imports that climb above the root', async () => {
-    await expect(bundleIt('a/y.ts', { 'a/y.ts': `import '../../x.ts';`, 'x.ts': '' })).rejects.toThrow(/Cannot find/);
+    await expect(
+      bundleIt('a/y.ts', { 'a/y.ts': `import '../../x.ts';`, 'x.ts': '' })
+    ).rejects.toThrow(/Cannot find/);
   });
 });
 
 describe('harness robustness', () => {
   it('reports a throwing beforeAll instead of hanging', async () => {
-    const files = { 'a/b.test.ts': `import { it, beforeAll } from 'vitest'; beforeAll(() => { throw new Error('hook boom'); }); it('x', () => {});` };
+    const files = {
+      'a/b.test.ts': `import { it, beforeAll } from 'vitest'; beforeAll(() => { throw new Error('hook boom'); }); it('x', () => {});`,
+    };
     const msgs = await execute(await bundleIt('a/b.test.ts', files));
     expect(msgs.some((m) => m.type === 'error' && /hook boom/.test(m.text))).toBe(true);
   });
 
   it('does not let toContain pass on a value without includes', async () => {
-    const files = { 'a/c.test.ts': `import { it, expect } from 'vitest'; it('x', () => expect(undefined).toContain(1)); it('y', () => expect(5).not.toContain(5));` };
-    const msgs = (await execute(await bundleIt('a/c.test.ts', files))).filter((m) => m.type === 'test');
+    const files = {
+      'a/c.test.ts': `import { it, expect } from 'vitest'; it('x', () => expect(undefined).toContain(1)); it('y', () => expect(5).not.toContain(5));`,
+    };
+    const msgs = (await execute(await bundleIt('a/c.test.ts', files))).filter(
+      (m) => m.type === 'test'
+    );
     expect(msgs.map((m) => m.status)).toEqual(['fail', 'pass']);
   });
 });

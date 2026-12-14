@@ -75,7 +75,7 @@ describe('encode / decode', () => {
       expect(roundTrip(input)).toEqual(input);
     });
 
-    it('survives every character code 0..255 (the problem\'s ASCII range)', () => {
+    it("survives every character code 0..255 (the problem's ASCII range)", () => {
       const all = Array.from({ length: 256 }, (_, c) => String.fromCharCode(c));
       expect(roundTrip(all)).toEqual(all);
       expect(roundTrip([all.join('')])).toEqual([all.join('')]);

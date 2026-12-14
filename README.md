@@ -12,21 +12,38 @@ problems/                 # everything you practice lives here; the playground a
   stack/ ...              # any new folder you create under problems/ appears automatically
 ```
 
+## Setup
+
+Node 24 (`.nvmrc`) and pnpm 10 (`corepack enable`), then `pnpm install`. Installing also sets up the git hooks.
+
 ## Tests (Vitest)
-- `npm run test:watch` – re-run on save
-- `npm test` – run all once
-- `npx vitest run arrays/twoSum` – one problem
-- `npm run typecheck` – type-check `.ts` files
+
+- `pnpm test:watch` – re-run on save
+- `pnpm test:all` – run everything once
+- `pnpm exec vitest run arrays/twoSum` – one problem
+- `pnpm typecheck:all` – type-check every `.ts` file
+
+## Quality gates
+
+Each problem folder has a status in [docs/TRACKER.md](docs/TRACKER.md): `solved` or `wip` ([ADR-0001](docs/adr/0001-tooling-and-solved-wip-gates.md)).
+
+- `pnpm test` / `pnpm typecheck` – playground + `solved` problems must pass; `wip` tests run as a report only.
+- `pnpm verify` – Prettier check, TRACKER check, typecheck, tests. Runs on `git push` and in GitHub Actions.
+- On commit: Prettier formats staged files; commit messages follow conventional commits (`feat(arrays): two sum`).
+- Finished a problem? Set its row to `solved`.
 
 ## Run a file in the terminal
-Write code in a file, save, run it. Output goes to your console:
-- `node problems/arrays/twoSum.ts` (or `.js`), same as `npm run run:file -- problems/arrays/twoSum.ts`
-- `npm run watch:file -- problems/arrays/twoSum.ts` re-runs automatically on every save.
 
-Node runs `.ts` directly by stripping types (no build step). Rules: import siblings with the extension (`./helper.ts`), and use only "erasable" TypeScript (no `enum`, `namespace`, or constructor parameter properties; `npm run typecheck` flags these). It does not type-check; use `npm run typecheck` for that.
+Write code in a file, save, run it. Output goes to your console:
+
+- `node problems/arrays/twoSum.ts` (or `.js`), same as `pnpm run:file problems/arrays/twoSum.ts`
+- `pnpm watch:file problems/arrays/twoSum.ts` re-runs automatically on every save.
+
+Node runs `.ts` directly by stripping types (no build step). Rules: import siblings with the extension (`./helper.ts`), and use only "erasable" TypeScript (no `enum`, `namespace`, or constructor parameter properties; `pnpm typecheck:all` flags these). It does not type-check; use `pnpm typecheck:all` for that.
 
 ## Browser playground (React + Vite + Monaco)
-`npm run play` → http://localhost:5173/playground/
+
+`pnpm play` → http://localhost:5173/playground/
 
 - **Sidebar**: every topic folder under `problems/` and its `.js`/`.ts` files (test files dimmed). It updates live: add, delete or edit files/folders from your own editor or the terminal and the sidebar follows (unsaved edits in the playground are never overwritten). **+ New problem** creates `<topic>/<name>.ts|js` plus a `.test` stub, creating the topic folder if needed. The folder name `problems` is set once, as `PROBLEMS_DIR` in `playground/fsPlugin.js`.
 - **Editor**: Monaco with autocomplete and live TypeScript errors. Edits are saved to disk with **Cmd/Ctrl+S** (● marks unsaved files).
@@ -36,6 +53,8 @@ Node runs `.ts` directly by stripping types (no build step). Rules: import sibli
 - Only relative imports and `vitest` are supported in the playground.
 - File API (`/__fs/*`) exists in the dev server only; it is restricted to `<folder>/<file>.js|ts`.
 
-For a richer view of the real suite: `npx vitest --ui` (after `npm i -D @vitest/ui`).
+For a richer view of the real suite: `pnpm exec vitest --ui` (after `pnpm add -D @vitest/ui`).
 
 Conventions: a TS file imports siblings with the `.ts` extension (`./twoSum.ts`); JS uses `.js`.
+
+Agents: see [AGENTS.md](AGENTS.md).

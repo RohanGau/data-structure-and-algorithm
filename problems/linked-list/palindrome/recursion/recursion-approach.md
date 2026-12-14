@@ -31,6 +31,7 @@ isPalindrome(): boolean {
 ```
 
 How the two pointers meet in the middle:
+
 1. **Descent (`check(curr.next)`)**: Recursion dives down to `curr === null` without comparing anything yet.
 2. **Base case (`curr === null`)**: Returns `true`.
 3. **Unwind (`curr` moves backward, `front` moves forward)**:
@@ -66,6 +67,7 @@ Input: `10 -> 20 -> 30 -> 20 -> 10 -> null` (`front` starts at index `0` = `10`)
 ---
 
 > **Explore the other palindrome approaches:**
+>
 > - Visualizer: [`recursion-visualizer.html`](./recursion-visualizer.html)
 > - Array + Two Pointers (`O(n)` space): [`array-two-pointer-approach.md`](../array-two-pointer/array-two-pointer-approach.md)
 > - Stack (`O(n)` space): [`stack-approach.md`](../stack/stack-approach.md)

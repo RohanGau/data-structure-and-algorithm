@@ -18,11 +18,28 @@ export function OutputPanel({ items, running }: { items: OutItem[]; running: boo
         )}
       </div>
       <div className="output-body">
-        {items.length === 0 && !running && <div className="muted">Run a file (⌘/Ctrl+Enter) or its tests (⌘/Ctrl+Shift+Enter).</div>}
+        {items.length === 0 && !running && (
+          <div className="muted">Run a file (⌘/Ctrl+Enter) or its tests (⌘/Ctrl+Shift+Enter).</div>
+        )}
         {items.map((it, i) => {
-          if (it.type === 'console') return <div key={i} className={`line ${it.level}`}>{it.text}</div>;
-          if (it.type === 'error') return <div key={i} className="line error">{it.text}</div>;
-          if (it.type === 'info') return <div key={i} className="line muted">{it.text}</div>;
+          if (it.type === 'console')
+            return (
+              <div key={i} className={`line ${it.level}`}>
+                {it.text}
+              </div>
+            );
+          if (it.type === 'error')
+            return (
+              <div key={i} className="line error">
+                {it.text}
+              </div>
+            );
+          if (it.type === 'info')
+            return (
+              <div key={i} className="line muted">
+                {it.text}
+              </div>
+            );
           const icon = it.status === 'pass' ? '✓' : it.status === 'fail' ? '✗' : '○';
           return (
             <div key={i} className={`line test ${it.status}`}>

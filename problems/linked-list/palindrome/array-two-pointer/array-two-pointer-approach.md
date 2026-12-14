@@ -57,12 +57,13 @@ Input: `10 -> 20 -> 30 -> 20 -> 10 -> null`
 - **Time Complexity: `O(n)`** — `n` pushes + at most `n / 2` comparisons.
 - **Space Complexity: `O(n)`** — `values` stores a copy of all `n` elements.
 - **Why interviewers ask this first, then push further:**
-  - *Pros:* Zero mutation of the original linked list, trivial to get bug-free, handles empty (`[]` → `true`) and 1-node (`[10]` → `true`) lists naturally.
-  - *Cons:* Uses `O(n)` extra memory. Tier-1 interviewers will immediately ask: *"Can you do this in `O(1)` extra space?"* → Pivot to [`second-half-approach.md`](../second-half/second-half-approach.md).
+  - _Pros:_ Zero mutation of the original linked list, trivial to get bug-free, handles empty (`[]` → `true`) and 1-node (`[10]` → `true`) lists naturally.
+  - _Cons:_ Uses `O(n)` extra memory. Tier-1 interviewers will immediately ask: _"Can you do this in `O(1)` extra space?"_ → Pivot to [`second-half-approach.md`](../second-half/second-half-approach.md).
 
 ---
 
 > **Explore the other palindrome approaches:**
+>
 > - Visualizer: [`array-two-pointer-visualizer.html`](./array-two-pointer-visualizer.html)
 > - Stack (`O(n)` space): [`stack-approach.md`](../stack/stack-approach.md)
 > - Recursion (`O(n)` call stack): [`recursion-approach.md`](../recursion/recursion-approach.md)
