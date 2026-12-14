@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Product of Array Except Self Visualizer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-canvas: #0b0c10;
+      --bg-card: #12141a;
+      --bg-stage: #0d0f13;
+      --bg-pill: #181b22;
+      --border-subtle: #232734;
+      --border-strong: #343a4d;
+
+      --text-primary: #eef1f6;
+      --text-secondary: #c5cbd6;
+      --text-muted: #8b93a5;
+
+      --blue-solid: #26438e;
+      --blue-solid-hover: #3053ad;
+      --blue-outline: #60a5fa;
+      --blue-bg: #172754;
+      --blue-pill-bg: #16284c;
+      --blue-pill-text: #9cc4ff;
+
+      --green-border: #4ade80;
+      --green-bg: #0f291a;
+      --green-text: #86efac;
+
+      --amber-border: #fbbf24;
+      --amber-bg: #2b2108;
+      --amber-text: #fde68a;
+
+      --lavender-border: #c084fc;
+      --lavender-bg: #26183a;
+      --lavender-text: #e9d5ff;
+
+      --red-border: #f87171;
+      --red-bg: #2a1213;
+      --red-text: #fca5a5;
+
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-pill: 999px;
+
+      --target-size: 36px;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-serif: Georgia, "Times New Roman", Times, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    @media (pointer: coarse) { :root { --target-size: 44px; } }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      overflow-wrap: break-word;
+      display: grid;
+      place-items: center;
+      padding: clamp(12px, 3vw, 28px);
+    }
+
+    main {
+      inline-size: min(100%, 1040px);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: clamp(14px, 2.5vw, 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      min-inline-size: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(0.95rem, 1.5vw, 1.05rem);
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.01em;
+      text-wrap: balance;
+    }
+
+    .phase-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-pill);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: clamp(0.9rem, 1.8vw, 1rem);
+      color: var(--text-primary);
+    }
+
+    .phase-badge[data-kind="setup"] { border-color: var(--border-strong); }
+    .phase-badge[data-kind="pass1"] { border-color: var(--blue-outline); }
+    .phase-badge[data-kind="pass2"] { border-color: var(--lavender-border); }
+    .phase-badge[data-kind="done"]  { border-color: var(--green-border); color: var(--green-text); }
+    .phase-badge[data-kind="fail"]  { border-color: var(--red-border); color: var(--red-text); }
+
+    .step-counter {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .stage-panel,
+    .side-panel,
+    .explain-panel {
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .stage-panel {
+      padding: clamp(12px, 2vw, 18px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .row { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; }
+
+    .row-title {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: baseline;
+    }
+
+    .row-title small {
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 400;
+      font-size: 0.78rem;
+    }
+
+    .scroll-x {
+      overflow-x: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) var(--bg-stage);
+      padding-block-end: 4px;
+    }
+
+    .scroll-x:focus-visible { outline: 2px solid var(--blue-outline); outline-offset: 4px; border-radius: 8px; }
+
+    .cells {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 8px;
+      align-items: flex-start;
+      inline-size: max-content;
+      min-inline-size: 100%;
+    }
+
+    .cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      inline-size: 84px;
+      flex: none;
+    }
+
+    .cell .idx {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .cell .box {
+      inline-size: 100%;
+      min-block-size: 44px;
+      display: grid;
+      place-items: center;
+      padding: 4px 6px;
+      border-radius: 12px;
+      border: 1.5px solid #4a5162;
+      background-color: #14171f;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 1.02rem;
+      color: var(--text-primary);
+      overflow-wrap: anywhere;
+    }
+
+    .cell .ptr {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      min-block-size: 16px;
+      line-height: 16px;
+      color: var(--blue-outline);
+    }
+
+    /* nums row */
+    .cell.in-left .box  { border-color: #3d63b8; background-color: #111f44; color: var(--blue-pill-text); }
+    .cell.in-right .box { border-color: #8b5fc4; background-color: var(--lavender-bg); color: var(--lavender-text); }
+
+    .cell.cur .box {
+      background-color: var(--blue-bg);
+      border-color: var(--blue-outline);
+      border-width: 2.2px;
+      color: #ffffff;
+    }
+
+    .cell.zero .box { border-color: var(--amber-border); }
+
+    /* result row */
+    .cell.empty .box { border-style: dashed; border-color: #3a4153; background-color: transparent; color: var(--text-muted); }
+
+    .cell.fresh .box {
+      border-color: var(--green-border);
+      background-color: var(--green-bg);
+      color: var(--green-text);
+      box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
+    }
+
+    .cell.set .box { border-color: #2f8f57; background-color: #0f1f17; color: var(--green-text); }
+
+    .cell.good .box {
+      border-color: var(--green-border);
+      background-color: var(--green-bg);
+      color: var(--green-text);
+    }
+
+    .cell.bad .box {
+      border-color: var(--red-border);
+      background-color: var(--red-bg);
+      color: var(--red-text);
+    }
+
+    .vars { display: flex; flex-wrap: wrap; gap: 10px; min-block-size: 38px; align-items: center; }
+
+    .var {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border-strong);
+      background-color: var(--bg-pill);
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .var b { color: var(--text-primary); font-weight: 600; }
+    .var.hot { border-color: var(--blue-outline); background-color: var(--blue-pill-bg); }
+    .var.hot b { color: #ffffff; }
+    .var.suffix.hot { border-color: var(--lavender-border); background-color: var(--lavender-bg); }
+    .var.total.hot { border-color: var(--amber-border); background-color: var(--amber-bg); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .legend span::before {
+      content: '';
+      display: inline-block;
+      inline-size: 10px;
+      block-size: 10px;
+      border-radius: 3px;
+      margin-inline-end: 6px;
+      vertical-align: -1px;
+      border: 1.5px solid;
+    }
+
+    .legend .l-left::before  { border-color: #3d63b8; background-color: #111f44; }
+    .legend .l-right::before { border-color: #8b5fc4; background-color: var(--lavender-bg); }
+    .legend .l-cur::before   { border-color: var(--blue-outline); background-color: var(--blue-bg); }
+    .legend .l-zero::before  { border-color: var(--amber-border); background-color: transparent; }
+
+    .empty-note {
+      font-family: var(--font-serif);
+      font-style: italic;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .verdict {
+      min-block-size: 40px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+    }
+
+    .verdict.ok  { border-color: var(--green-border); background-color: var(--green-bg); color: var(--green-text); }
+    .verdict.bad { border-color: var(--red-border); background-color: var(--red-bg); color: var(--red-text); }
+
+    .lower {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .side-panel {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-inline-size: 0;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .code-box {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+      overflow-x: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) var(--bg-stage);
+    }
+
+    .code-line {
+      display: block;
+      padding: 0 8px;
+      border-inline-start: 3px solid transparent;
+      border-radius: 4px;
+      white-space: pre;
+    }
+
+    .code-line.on {
+      background-color: var(--blue-pill-bg);
+      border-inline-start-color: var(--blue-outline);
+      color: #ffffff;
+    }
+
+    .explain-panel {
+      padding: clamp(14px, 2.2vw, 20px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-inline-size: 0;
+    }
+
+    .explain-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .code-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: clamp(0.8rem, 1.5vw, 0.92rem);
+      color: var(--blue-pill-text);
+      background-color: var(--blue-pill-bg);
+      border: 1.5px solid var(--blue-outline);
+      border-radius: var(--radius-pill);
+      padding: 6px 16px;
+      overflow-wrap: anywhere;
+    }
+
+    .action-tag {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .explain-text {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(0.95rem, 1.8vw, 1.04rem);
+      color: var(--text-secondary);
+      text-wrap: pretty;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .nav-buttons, .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: var(--radius-pill);
+      min-block-size: var(--target-size);
+      min-inline-size: var(--target-size);
+      padding: 8px 18px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-pill);
+      color: var(--text-primary);
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--blue-outline);
+      outline-offset: 2px;
+    }
+
+    button.primary {
+      background-color: var(--blue-solid);
+      border-color: #3f66c7;
+      color: #ffffff;
+    }
+
+    button.primary:hover:not(:disabled) { background-color: var(--blue-solid-hover); }
+
+    button.secondary:hover:not(:disabled) {
+      background-color: #202531;
+      border-color: #4b546d;
+    }
+
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .presets-wrap { display: flex; flex-direction: column; gap: 8px; }
+
+    .presets-label {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .preset-btn { padding: 4px 14px; font-size: 0.82rem; min-block-size: 32px; }
+
+    .preset-btn[aria-pressed="true"],
+    .mode-btn[aria-pressed="true"] {
+      border-color: var(--blue-outline);
+      background-color: var(--blue-pill-bg);
+      color: var(--blue-pill-text);
+    }
+
+    .mode-btn[data-mode="division"][aria-pressed="true"] {
+      border-color: var(--red-border);
+      background-color: var(--red-bg);
+      color: var(--red-text);
+    }
+
+    .mode-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .step-dots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .step-dot {
+      padding: 0 10px;
+      inline-size: var(--target-size);
+      block-size: var(--target-size);
+      border-radius: 50%;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+    }
+
+    .step-dot:hover:not([aria-current="step"]) {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .step-dot[aria-current="step"] {
+      background-color: var(--blue-solid);
+      border: 2px solid var(--blue-outline);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .custom-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-block-start: 10px;
+      border-block-start: 1px solid var(--border-subtle);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .custom-form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .custom-form label {
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+    }
+
+    .custom-form input {
+      min-block-size: var(--target-size);
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-stage);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      inline-size: min(300px, 70vw);
+    }
+
+    .hint-text {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .warn { color: var(--amber-text); }
+
+    @media (max-width: 860px) { .lower { grid-template-columns: 1fr; } }
+
+    @media (max-width: 640px) {
+      .controls-row { flex-direction: column; align-items: stretch; }
+      .nav-buttons { justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="top-bar">
+      <div class="title-group">
+        <span id="phase-badge" class="phase-badge" data-kind="setup">Initial Setup</span>
+        <h1>Product of Array Except Self <code>productExceptSelf(nums)</code></h1>
+      </div>
+      <span id="step-counter" class="step-counter">Step 1 of 1</span>
+    </header>
+
+    <div class="mode-group" role="group" aria-label="Strategy">
+      <span class="presets-label">Strategy</span>
+      <button id="mode-prefix" class="secondary mode-btn" data-mode="prefix" type="button" aria-pressed="true">Prefix &times; suffix (correct)</button>
+      <button id="mode-division" class="secondary mode-btn" data-mode="division" type="button" aria-pressed="false">Division trick (breaks on 0)</button>
+    </div>
+
+    <section class="stage-panel" aria-label="Algorithm state">
+      <div class="row">
+        <h2 class="row-title">nums <small id="nums-meta"></small></h2>
+        <div class="scroll-x" tabindex="0" role="region" aria-label="Input array (scrollable)">
+          <div id="nums-cells" class="cells"></div>
+        </div>
+        <div id="legend" class="legend"></div>
+      </div>
+
+      <div class="row">
+        <h2 class="row-title">result <small id="result-meta"></small></h2>
+        <div class="scroll-x" tabindex="0" role="region" aria-label="Result array (scrollable)">
+          <div id="result-cells" class="cells"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <h2 class="row-title">running values</h2>
+        <div id="vars" class="vars"></div>
+      </div>
+
+      <div id="verdict" class="verdict" aria-live="polite"></div>
+    </section>
+
+    <div class="lower">
+      <section class="side-panel" aria-label="Code">
+        <h2 id="code-title" class="panel-title">Code</h2>
+        <pre id="code-box" class="code-box"></pre>
+      </section>
+
+      <section class="explain-panel" aria-live="polite" aria-atomic="true">
+        <div class="explain-head">
+          <code id="code-pill" class="code-pill"></code>
+          <span id="action-tag" class="action-tag"></span>
+        </div>
+        <p id="explain-text" class="explain-text"></p>
+      </section>
+    </div>
+
+    <nav class="controls-row" aria-label="Step navigation">
+      <div class="nav-buttons">
+        <button id="prev-btn" class="primary" type="button">Previous</button>
+        <button id="next-btn" class="primary" type="button">Next Step</button>
+      </div>
+      <button id="reset-btn" class="secondary" type="button">Reset</button>
+    </nav>
+
+    <div id="step-dots" class="step-dots" role="group" aria-label="Jump to step"></div>
+
+    <div class="presets-wrap">
+      <span class="presets-label">Test cases</span>
+      <div id="presets" class="presets" role="group" aria-label="Preset test cases"></div>
+    </div>
+
+    <footer class="custom-bar">
+      <form id="custom-form" class="custom-form">
+        <label for="nums-input">nums:</label>
+        <input id="nums-input" type="text" value="1, 2, 3, 4" aria-describedby="list-hint" placeholder="e.g. 1, 2, 3, 4">
+        <button class="secondary" type="submit">Apply</button>
+      </form>
+      <span id="list-hint" class="hint-text">Tip: Left / Right arrow keys step through (2&ndash;8 integers, each -30 to 30)</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const MIN_LEN = 2;
+      const MAX_LEN = 8;
+      const MIN_VAL = -30;
+      const MAX_VAL = 30;
+
+      const $ = (id) => document.getElementById(id);
+      const phaseBadge = $('phase-badge');
+      const stepCounter = $('step-counter');
+      const numsCells = $('nums-cells');
+      const numsMeta = $('nums-meta');
+      const legend = $('legend');
+      const resultCells = $('result-cells');
+      const resultMeta = $('result-meta');
+      const varsEl = $('vars');
+      const verdictEl = $('verdict');
+      const codeTitle = $('code-title');
+      const codeBox = $('code-box');
+      const codePill = $('code-pill');
+      const actionTag = $('action-tag');
+      const explainText = $('explain-text');
+      const prevBtn = $('prev-btn');
+      const nextBtn = $('next-btn');
+      const resetBtn = $('reset-btn');
+      const stepDots = $('step-dots');
+      const presetsEl = $('presets');
+      const customForm = $('custom-form');
+      const numsInput = $('nums-input');
+      const listHint = $('list-hint');
+      const modeButtons = [$('mode-prefix'), $('mode-division')];
+
+      const DEFAULT_HINT = listHint.textContent;
+
+      // Mirrors the cases in index.test.ts
+      const PRESETS = [
+        { label: 'Example 1', nums: [1, 2, 3, 4] },
+        { label: 'Example 2 (has 0)', nums: [-1, 1, 0, -3, 3] },
+        { label: 'Minimum length', nums: [2, 3] },
+        { label: 'All ones', nums: [1, 1, 1, 1] },
+        { label: 'One zero (middle)', nums: [1, 2, 0, 4] },
+        { label: 'One zero (start)', nums: [0, 2, 3] },
+        { label: 'One zero (end)', nums: [2, 3, 0] },
+        { label: 'Two zeros', nums: [0, 0, 3] },
+        { label: 'All zeros', nums: [0, 0, 0, 0] },
+        { label: 'Zeros at both ends', nums: [0, 1, 2, 0] },
+        { label: 'All negative (odd)', nums: [-1, -2, -3] },
+        { label: 'All negative (even)', nums: [-1, -2, -3, -4] },
+        { label: 'Mixed signs', nums: [2, -3, 4] },
+        { label: 'Bounds ±30', nums: [-30, 30, -30, 30] },
+        { label: '1 to 8', nums: [1, 2, 3, 4, 5, 6, 7, 8] },
+      ];
+
+      const PREFIX_CODE = [
+        'export function productExceptSelf(nums: number[]): number[] {',   // 0
+        '  const n = nums.length;',                                        // 1
+        '  const result: number[] = new Array(n).fill(1);',                // 2
+        '',                                                                // 3
+        '  let prefix = 1;',                                               // 4
+        '  for (let i = 0; i < n; i++) {',                                 // 5
+        '    result[i] = prefix;',                                         // 6
+        '    prefix *= nums[i]!;',                                         // 7
+        '  }',                                                             // 8
+        '',                                                                // 9
+        '  let suffix = 1;',                                               // 10
+        '  for (let i = n - 1; i >= 0; i--) {',                            // 11
+        '    result[i] = result[i]! * suffix;',                            // 12
+        '    suffix *= nums[i]!;',                                         // 13
+        '  }',                                                             // 14
+        '',                                                                // 15
+        '  return result;',                                                // 16
+        '}',                                                               // 17
+      ];
+
+      const DIVISION_CODE = [
+        '// Division trick (forbidden by the problem, and wrong with zeros)',  // 0
+        'const total = nums.reduce((a, b) => a * b, 1);',                       // 1
+        'return nums.map((x) => total / x);',                                   // 2
+      ];
+
+      let mode = 'prefix';
+      let nums = PRESETS[0].nums.slice();
+      let steps = [];
+      let currentStep = 0;
+      let activePreset = 0;
+
+      // ---------- helpers ----------
+
+      // String(-0) is already "0", but be explicit so the display never shows "-0".
+      const fmt = (v) => (v === null || v === undefined ? '?' : v === 0 ? '0' : String(v));
+
+      const brute = (list) =>
+        list.map((_, i) => list.reduce((acc, v, j) => (j === i ? acc : acc * v), 1));
+
+      const sameResult = (a, b) => a.length === b.length && a.every((v, i) => fmt(v) === fmt(b[i]));
+
+      // ---------- step builders ----------
+
+      function buildPrefixSteps(list) {
+        const out = [];
+        const n = list.length;
+        const result = new Array(n).fill(1);
+        let prefix = 1;
+        let suffix = null;
+
+        const snap = (extra) => ({
+          kind: 'setup', nums: list, result: result.slice(), cur: null, side: null,
+          fresh: null, prefix, suffix, total: null, hot: null, verdict: null, resultLabel: '', ...extra,
+        });
+
+        out.push(snap({
+          phase: 'Initial Setup', line: [1, 2],
+          code: `result = new Array(${n}).fill(1)`, tag: 'Start',
+          text: `answer[i] is the product of everything to the LEFT of i times the product of everything to the RIGHT of i. We compute those two halves in two passes over one result array, never dividing. result starts as all 1s.`,
+          resultLabel: 'all 1s', prefix: null,
+        }));
+
+        out.push(snap({
+          phase: 'Pass 1 · Setup', kind: 'pass1', line: 4,
+          code: 'let prefix = 1;', tag: 'prefix = 1',
+          text: 'prefix will hold the product of every element to the left of i. Before the first element there is nothing on the left, and the product of nothing is 1.',
+          resultLabel: 'pass 1: left products', hot: 'prefix',
+        }));
+
+        for (let i = 0; i < n; i++) {
+          const before = prefix;
+          result[i] = before;
+          prefix = before * list[i];
+          out.push(snap({
+            phase: `Pass 1 · i = ${i}`, kind: 'pass1', line: [6, 7],
+            code: `result[${i}] = ${fmt(before)};  prefix = ${fmt(before)} × ${list[i]} = ${fmt(prefix)}`,
+            tag: `left of ${i} = ${fmt(before)}`,
+            text: i === 0
+              ? `Nothing is to the left of index 0, so result[0] = 1. Then fold nums[0] = ${list[0]} into prefix, giving ${fmt(prefix)}.`
+              : `Everything left of index ${i} multiplies to ${fmt(before)}, so result[${i}] = ${fmt(before)}. Then fold nums[${i}] = ${list[i]} into prefix: ${fmt(before)} × ${list[i]} = ${fmt(prefix)}.${list[i] === 0 ? ' A zero is now in the prefix, so every later left-product is 0.' : ''}`,
+            cur: i, side: 'left', fresh: i, hot: 'prefix', resultLabel: 'pass 1: left products',
+          }));
+        }
+
+        suffix = 1;
+        out.push(snap({
+          phase: 'Pass 2 · Setup', kind: 'pass2', line: 10,
+          code: 'let suffix = 1;', tag: 'suffix = 1',
+          text: `Pass 1 is done: result[i] now holds the product of everything LEFT of i (${result.map(fmt).join(', ')}). Pass 2 walks right to left and multiplies in the product of everything RIGHT of i. suffix starts at 1 because nothing is to the right of the last index.`,
+          resultLabel: 'left products (before pass 2)', hot: 'suffix',
+        }));
+
+        for (let i = n - 1; i >= 0; i--) {
+          const left = result[i];
+          const right = suffix;
+          result[i] = left * right;
+          suffix = right * list[i];
+          out.push(snap({
+            phase: `Pass 2 · i = ${i}`, kind: 'pass2', line: [12, 13],
+            code: `result[${i}] = ${fmt(left)} × ${fmt(right)} = ${fmt(result[i])};  suffix = ${fmt(right)} × ${list[i]} = ${fmt(suffix)}`,
+            tag: `${fmt(left)} × ${fmt(right)} = ${fmt(result[i])}`,
+            text: `result[${i}] currently holds the left product ${fmt(left)}. Multiply by the right product (suffix) ${fmt(right)} to get ${fmt(result[i])}, the product of every element except nums[${i}] = ${list[i]}. Then fold nums[${i}] into suffix: ${fmt(right)} × ${list[i]} = ${fmt(suffix)}.`,
+            cur: i, side: 'right', fresh: i, hot: 'suffix', resultLabel: 'pass 2: left × right',
+          }));
+        }
+
+        const expected = brute(list);
+        const ok = sameResult(result, expected);
+        out.push(snap({
+          phase: 'Complete · Return', kind: ok ? 'done' : 'fail', line: 16,
+          code: `return [${result.map(fmt).join(', ')}];`, tag: ok ? 'Correct' : 'Mismatch',
+          text: `Both passes are finished: two linear loops, one output array, no division and no extra arrays. That is O(n) time and O(1) extra space (the output does not count).`,
+          resultLabel: 'final answer', suffix,
+          verdict: { ok, text: ok ? `Matches the brute-force answer [${expected.map(fmt).join(', ')}]` : `Differs from brute force [${expected.map(fmt).join(', ')}]` },
+          expected,
+        }));
+
+        return out;
+      }
+
+      function buildDivisionSteps(list) {
+        const out = [];
+        const n = list.length;
+        const expected = brute(list);
+        const result = new Array(n).fill(null);
+        const zeros = list.filter((x) => x === 0).length;
+        let total = null;
+
+        const snap = (extra) => ({
+          kind: 'setup', nums: list, result: result.slice(), cur: null, side: null,
+          fresh: null, prefix: null, suffix: null, total, hot: null, verdict: null, resultLabel: '', expected, ...extra,
+        });
+
+        out.push(snap({
+          phase: 'Initial Setup', line: 0,
+          code: 'total / nums[i]', tag: 'Tempting idea',
+          text: 'The tempting shortcut: multiply everything once, then divide by nums[i] for each position. The problem forbids division, and the next steps show why that is not just a rule for its own sake.',
+          resultLabel: 'not computed yet',
+        }));
+
+        total = list.reduce((a, b) => a * b, 1);
+        out.push(snap({
+          phase: 'Compute Total', line: 1, kind: 'pass1',
+          code: `total = ${list.join(' × ')} = ${fmt(total)}`, tag: `total = ${fmt(total)}`,
+          text: zeros === 0
+            ? `No zeros, so total = ${fmt(total)} is non-zero and dividing will work.`
+            : `The array contains ${zeros} zero${zeros === 1 ? '' : 's'}, so total is 0. Dividing 0 by a non-zero number gives 0, but 0 / 0 is NaN.`,
+          hot: 'total', resultLabel: 'not computed yet',
+        }));
+
+        for (let i = 0; i < n; i++) {
+          result[i] = total / list[i];
+          const wrong = fmt(result[i]) !== fmt(expected[i]);
+          out.push(snap({
+            phase: `Divide · i = ${i}`, line: 2, kind: wrong ? 'fail' : 'pass2',
+            code: `result[${i}] = ${fmt(total)} / ${list[i]} = ${fmt(result[i])}`,
+            tag: wrong ? `${fmt(result[i])} (expected ${fmt(expected[i])})` : fmt(result[i]),
+            text: wrong
+              ? `${fmt(total)} / ${list[i]} is ${fmt(result[i])}, but the real answer for index ${i} is ${fmt(expected[i])}. ${list[i] === 0 ? 'We divided by the very zero that made total 0, so the information about the other elements is gone.' : ''}`
+              : `${fmt(total)} / ${list[i]} = ${fmt(result[i])}, which is correct.${total === 0 ? ' (Right by luck: there is another zero in the array.)' : ''}`,
+            cur: i, fresh: i, hot: 'total', resultLabel: 'division results',
+          }));
+        }
+
+        const ok = sameResult(result, expected);
+        let why;
+        if (ok) {
+          why = 'It happens to work for this input because it has no zeros. Division is still disallowed, and with large products the division can also lose precision. Try any of the zero test cases.';
+        } else if (zeros === 1) {
+          why = 'Exactly one zero: only the zero’s own index should be non-zero (the product of the others), but 0 / 0 gives NaN there. The total threw that information away.';
+        } else {
+          why = 'Two or more zeros: every answer should be 0, but the indices holding a zero produce 0 / 0 = NaN. A real division solution must count zeros and special-case 0, 1 and 2+ of them, which is exactly the mess the prefix × suffix method avoids.';
+        }
+
+        out.push(snap({
+          phase: 'Complete · Verdict', kind: ok ? 'done' : 'fail', line: 2,
+          code: ok ? 'matches brute force' : 'does NOT match brute force', tag: ok ? 'Lucky' : 'Broken',
+          text: why, resultLabel: 'division results vs correct', expected,
+          verdict: { ok, text: ok ? 'Equal here, but only because there are no zeros' : `Wrong. Correct answer: [${expected.map(fmt).join(', ')}]` },
+        }));
+
+        return out;
+      }
+
+      function buildSteps(list) {
+        return mode === 'prefix' ? buildPrefixSteps(list) : buildDivisionSteps(list);
+      }
+
+      // ---------- rendering ----------
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function renderNums(step) {
+        numsCells.replaceChildren();
+        numsMeta.textContent = `n = ${nums.length}`;
+        nums.forEach((v, i) => {
+          const cell = el('div', 'cell');
+          if (v === 0) cell.classList.add('zero');
+          if (step.cur === i) cell.classList.add('cur');
+          else if (step.side === 'left' && step.cur !== null && i < step.cur) cell.classList.add('in-left');
+          else if (step.side === 'right' && step.cur !== null && i > step.cur) cell.classList.add('in-right');
+          cell.append(
+            el('span', 'idx', String(i)),
+            el('div', 'box', String(v)),
+            el('div', 'ptr', step.cur === i ? 'i' : ''),
+          );
+          numsCells.appendChild(cell);
+        });
+
+        legend.replaceChildren();
+        if (mode === 'prefix') {
+          legend.append(
+            el('span', 'l-cur', 'current i'),
+            el('span', 'l-left', 'already in prefix (pass 1)'),
+            el('span', 'l-right', 'already in suffix (pass 2)'),
+            el('span', 'l-zero', 'zero'),
+          );
+        } else {
+          legend.append(el('span', 'l-cur', 'current i'), el('span', 'l-zero', 'zero'));
+        }
+      }
+
+      function renderResult(step) {
+        resultCells.replaceChildren();
+        resultMeta.textContent = step.resultLabel || '';
+        step.result.forEach((v, i) => {
+          const cell = el('div', 'cell');
+          if (v === null) cell.classList.add('empty');
+          else if (step.expected && (step.verdict || step.fresh === i)) {
+            cell.classList.add(fmt(v) === fmt(step.expected[i]) ? 'good' : 'bad');
+          } else if (step.fresh === i) cell.classList.add('fresh');
+          else if (step.kind === 'pass1' || step.kind === 'pass2') cell.classList.add('set');
+          cell.append(
+            el('span', 'idx', String(i)),
+            el('div', 'box', fmt(v)),
+            el('div', 'ptr', ''),
+          );
+          resultCells.appendChild(cell);
+        });
+      }
+
+      function renderVars(step) {
+        varsEl.replaceChildren();
+        const defs = [
+          ['prefix', step.prefix],
+          ['suffix', step.suffix],
+          ['total', step.total],
+        ];
+        let shown = 0;
+        for (const [name, value] of defs) {
+          if (value === null || value === undefined) continue;
+          const v = el('span', `var ${name}` + (step.hot === name ? ' hot' : ''));
+          v.append(el('span', '', `${name} =`), el('b', '', fmt(value)));
+          varsEl.appendChild(v);
+          shown++;
+        }
+        if (shown === 0) varsEl.appendChild(el('span', 'empty-note', 'none yet'));
+      }
+
+      function renderVerdict(step) {
+        verdictEl.className = 'verdict';
+        if (!step.verdict) {
+          verdictEl.textContent = 'Result: pending';
+          return;
+        }
+        verdictEl.classList.add(step.verdict.ok ? 'ok' : 'bad');
+        verdictEl.textContent = (step.verdict.ok ? '✓ ' : '✗ ') + step.verdict.text;
+      }
+
+      function renderCode(step) {
+        const code = mode === 'prefix' ? PREFIX_CODE : DIVISION_CODE;
+        codeTitle.textContent = mode === 'prefix' ? 'Code (prefix × suffix, O(n) time, O(1) extra space)' : 'Code (division trick)';
+        codeBox.replaceChildren();
+        const lines = Array.isArray(step.line) ? step.line : [step.line];
+        code.forEach((line, idx) => {
+          codeBox.appendChild(el('span', 'code-line' + (lines.includes(idx) ? ' on' : ''), line === '' ? ' ' : line));
+        });
+      }
+
+      function render() {
+        const step = steps[currentStep];
+        phaseBadge.textContent = step.phase;
+        phaseBadge.dataset.kind = step.kind;
+        stepCounter.textContent = `Step ${currentStep + 1} of ${steps.length}`;
+        codePill.textContent = step.code;
+        actionTag.textContent = step.tag;
+        explainText.textContent = step.text;
+        prevBtn.disabled = currentStep === 0;
+        nextBtn.disabled = currentStep === steps.length - 1;
+
+        renderNums(step);
+        renderResult(step);
+        renderVars(step);
+        renderVerdict(step);
+        renderCode(step);
+
+        stepDots.replaceChildren();
+        steps.forEach((_, idx) => {
+          const btn = el('button', 'step-dot', String(idx));
+          btn.type = 'button';
+          btn.setAttribute('aria-label', `Go to step ${idx + 1} of ${steps.length}`);
+          if (idx === currentStep) btn.setAttribute('aria-current', 'step');
+          btn.addEventListener('click', () => { currentStep = idx; render(); });
+          stepDots.appendChild(btn);
+        });
+
+        presetsEl.querySelectorAll('button').forEach((b, i) => {
+          b.setAttribute('aria-pressed', String(i === activePreset));
+        });
+        modeButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+      }
+
+      function load(list, presetIdx, hint) {
+        nums = list;
+        activePreset = presetIdx;
+        numsInput.value = nums.join(', ');
+        steps = buildSteps(nums);
+        currentStep = 0;
+        listHint.textContent = hint || DEFAULT_HINT;
+        listHint.classList.toggle('warn', Boolean(hint));
+        render();
+      }
+
+      PRESETS.forEach((p, idx) => {
+        const btn = el('button', 'secondary preset-btn', p.label);
+        btn.type = 'button';
+        btn.title = `nums = [${p.nums.join(', ')}]`;
+        btn.addEventListener('click', () => load(p.nums.slice(), idx));
+        presetsEl.appendChild(btn);
+      });
+
+      modeButtons.forEach((b) => {
+        b.addEventListener('click', () => {
+          mode = b.dataset.mode;
+          load(nums, activePreset);
+        });
+      });
+
+      prevBtn.addEventListener('click', () => { if (currentStep > 0) { currentStep--; render(); } });
+      nextBtn.addEventListener('click', () => { if (currentStep < steps.length - 1) { currentStep++; render(); } });
+      resetBtn.addEventListener('click', () => { currentStep = 0; render(); });
+
+      document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag === 'INPUT') return;
+        if (e.key === 'ArrowLeft' && currentStep > 0) { currentStep--; render(); }
+        else if (e.key === 'ArrowRight' && currentStep < steps.length - 1) { currentStep++; render(); }
+      });
+
+      customForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const tokens = numsInput.value.split(/[,\s]+/).filter(Boolean);
+        const parsed = tokens.map(Number);
+        const warn = (msg) => {
+          listHint.textContent = msg;
+          listHint.classList.add('warn');
+        };
+        if (parsed.some((v) => !Number.isInteger(v))) return warn('Use whole numbers separated by commas, e.g. 1, 2, 3, 4');
+        if (parsed.length < MIN_LEN || parsed.length > MAX_LEN) return warn(`Need ${MIN_LEN} to ${MAX_LEN} numbers (got ${parsed.length}).`);
+        if (parsed.some((v) => v < MIN_VAL || v > MAX_VAL)) return warn(`Each value must be between ${MIN_VAL} and ${MAX_VAL}.`);
+        load(parsed, -1);
+      });
+
+      load(nums, activePreset);
+    })();
+  </script>
+</body>
+</html>

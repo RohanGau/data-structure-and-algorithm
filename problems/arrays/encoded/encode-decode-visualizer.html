@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Encode and Decode Strings Visualizer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-canvas: #0b0c10;
+      --bg-card: #12141a;
+      --bg-stage: #0d0f13;
+      --bg-pill: #181b22;
+      --border-subtle: #232734;
+      --border-strong: #343a4d;
+
+      --text-primary: #eef1f6;
+      --text-secondary: #c5cbd6;
+      --text-muted: #8b93a5;
+
+      --blue-solid: #26438e;
+      --blue-solid-hover: #3053ad;
+      --blue-outline: #60a5fa;
+      --blue-bg: #172754;
+      --blue-pill-bg: #16284c;
+      --blue-pill-text: #9cc4ff;
+
+      --green-border: #4ade80;
+      --green-bg: #0f291a;
+      --green-text: #86efac;
+
+      --amber-border: #fbbf24;
+      --amber-bg: #2b2108;
+      --amber-text: #fde68a;
+
+      --lavender-border: #c084fc;
+      --lavender-bg: #26183a;
+      --lavender-text: #e9d5ff;
+
+      --red-border: #f87171;
+      --red-bg: #2a1213;
+      --red-text: #fca5a5;
+
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-pill: 999px;
+
+      --target-size: 36px;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-serif: Georgia, "Times New Roman", Times, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    @media (pointer: coarse) { :root { --target-size: 44px; } }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      overflow-wrap: break-word;
+      display: grid;
+      place-items: center;
+      padding: clamp(12px, 3vw, 28px);
+    }
+
+    main {
+      inline-size: min(100%, 1040px);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: clamp(14px, 2.5vw, 24px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      min-inline-size: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(0.95rem, 1.5vw, 1.05rem);
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.01em;
+      text-wrap: balance;
+    }
+
+    .phase-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      background-color: var(--bg-pill);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: clamp(0.9rem, 1.8vw, 1rem);
+      color: var(--text-primary);
+    }
+
+    .phase-badge[data-kind="encode"] { border-color: var(--blue-outline); }
+    .phase-badge[data-kind="decode"] { border-color: var(--lavender-border); }
+    .phase-badge[data-kind="done"]   { border-color: var(--green-border); color: var(--green-text); }
+    .phase-badge[data-kind="fail"]   { border-color: var(--red-border); color: var(--red-text); }
+
+    .step-counter {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .stage-panel,
+    .side-panel,
+    .explain-panel {
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .stage-panel {
+      padding: clamp(12px, 2vw, 18px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .row { display: flex; flex-direction: column; gap: 8px; min-inline-size: 0; }
+
+    .row-title {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: baseline;
+    }
+
+    .row-title small {
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 400;
+      font-size: 0.78rem;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-block-size: 38px;
+      align-items: center;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      border: 1.5px solid var(--border-strong);
+      background-color: var(--bg-pill);
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      white-space: pre;
+    }
+
+    .chip .ci { color: var(--text-muted); font-size: 0.72rem; }
+    .chip .empty { color: var(--text-muted); font-style: italic; }
+
+    .chip.cur {
+      border-color: var(--blue-outline);
+      background-color: var(--blue-pill-bg);
+      color: #ffffff;
+    }
+
+    .chip.cur .ci { color: var(--blue-pill-text); }
+
+    .chip.fresh {
+      border-color: var(--lavender-border);
+      background-color: var(--lavender-bg);
+      color: var(--lavender-text);
+    }
+
+    .chip.bad {
+      border-color: var(--red-border);
+      background-color: var(--red-bg);
+      color: var(--red-text);
+    }
+
+    .chip.good {
+      border-color: var(--green-border);
+      background-color: var(--green-bg);
+      color: var(--green-text);
+    }
+
+    .empty-note {
+      font-family: var(--font-serif);
+      font-style: italic;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .scroll-x {
+      overflow-x: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) var(--bg-stage);
+      padding-block-end: 4px;
+    }
+
+    .scroll-x:focus-visible { outline: 2px solid var(--blue-outline); outline-offset: 4px; border-radius: 8px; }
+
+    .cells {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 3px;
+      min-block-size: 82px;
+      align-items: flex-start;
+      inline-size: max-content;
+      min-inline-size: 100%;
+    }
+
+    .cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      inline-size: 32px;
+      flex: none;
+    }
+
+    .cell .idx {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--text-muted);
+    }
+
+    .cell .box {
+      inline-size: 100%;
+      min-block-size: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      border: 1.5px solid #4a5162;
+      background-color: #14171f;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 0.98rem;
+      color: var(--text-primary);
+    }
+
+    .cell .ptr {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      min-block-size: 16px;
+      line-height: 16px;
+      white-space: nowrap;
+    }
+
+    .cell .ptr .p-i { color: var(--blue-outline); }
+    .cell .ptr .p-j { color: var(--amber-border); }
+    .cell .ptr .p-n { color: var(--green-border); }
+
+    .cell.c-len .box     { border-color: #3d63b8; background-color: #111f44; color: var(--blue-pill-text); }
+    .cell.c-sep .box     { border-color: #a37a12; background-color: var(--amber-bg); color: var(--amber-text); }
+    .cell.c-payload .box { border-color: #2f8f57; background-color: #0f1f17; color: var(--green-text); }
+    .cell.c-end .box     { border-style: dashed; border-color: #3a4153; background-color: transparent; color: var(--text-muted); font-size: 0.7rem; }
+
+    .cell.dim { opacity: 0.38; }
+
+    .cell.seg .box { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.28); }
+
+    .cell.hot .box {
+      border-width: 2.2px;
+      box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.3);
+      color: #ffffff;
+    }
+
+    .cell.fresh .box { box-shadow: 0 0 0 3px rgba(192, 132, 252, 0.45); }
+
+    .verdict {
+      min-block-size: 40px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+    }
+
+    .verdict.ok   { border-color: var(--green-border); background-color: var(--green-bg); color: var(--green-text); }
+    .verdict.bad  { border-color: var(--red-border); background-color: var(--red-bg); color: var(--red-text); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .legend span::before {
+      content: '';
+      display: inline-block;
+      inline-size: 10px;
+      block-size: 10px;
+      border-radius: 3px;
+      margin-inline-end: 6px;
+      vertical-align: -1px;
+      border: 1.5px solid;
+    }
+
+    .legend .l-len::before     { border-color: #3d63b8; background-color: #111f44; }
+    .legend .l-sep::before     { border-color: #a37a12; background-color: var(--amber-bg); }
+    .legend .l-payload::before { border-color: #2f8f57; background-color: #0f1f17; }
+
+    .lower {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .side-panel {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-inline-size: 0;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .code-box {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+      overflow-x: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) var(--bg-stage);
+    }
+
+    .code-line {
+      display: block;
+      padding: 0 8px;
+      border-inline-start: 3px solid transparent;
+      border-radius: 4px;
+      white-space: pre;
+    }
+
+    .code-line.on {
+      background-color: var(--blue-pill-bg);
+      border-inline-start-color: var(--blue-outline);
+      color: #ffffff;
+    }
+
+    .explain-panel {
+      padding: clamp(14px, 2.2vw, 20px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-inline-size: 0;
+    }
+
+    .explain-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .code-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: clamp(0.8rem, 1.5vw, 0.92rem);
+      color: var(--blue-pill-text);
+      background-color: var(--blue-pill-bg);
+      border: 1.5px solid var(--blue-outline);
+      border-radius: var(--radius-pill);
+      padding: 6px 16px;
+      overflow-wrap: anywhere;
+    }
+
+    .action-tag {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .explain-text {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(0.95rem, 1.8vw, 1.04rem);
+      color: var(--text-secondary);
+      text-wrap: pretty;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .nav-buttons, .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: var(--radius-pill);
+      min-block-size: var(--target-size);
+      min-inline-size: var(--target-size);
+      padding: 8px 18px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-pill);
+      color: var(--text-primary);
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--blue-outline);
+      outline-offset: 2px;
+    }
+
+    button.primary {
+      background-color: var(--blue-solid);
+      border-color: #3f66c7;
+      color: #ffffff;
+    }
+
+    button.primary:hover:not(:disabled) { background-color: var(--blue-solid-hover); }
+
+    button.secondary:hover:not(:disabled) {
+      background-color: #202531;
+      border-color: #4b546d;
+    }
+
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .presets-wrap { display: flex; flex-direction: column; gap: 8px; }
+
+    .presets-label {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .preset-btn { padding: 4px 14px; font-size: 0.82rem; min-block-size: 32px; }
+
+    .preset-btn[aria-pressed="true"],
+    .mode-btn[aria-pressed="true"] {
+      border-color: var(--blue-outline);
+      background-color: var(--blue-pill-bg);
+      color: var(--blue-pill-text);
+    }
+
+    .mode-btn[data-mode="naive"][aria-pressed="true"] {
+      border-color: var(--red-border);
+      background-color: var(--red-bg);
+      color: var(--red-text);
+    }
+
+    .mode-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .step-dots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .step-dot {
+      padding: 0 10px;
+      inline-size: var(--target-size);
+      block-size: var(--target-size);
+      border-radius: 50%;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+    }
+
+    .step-dot:hover:not([aria-current="step"]) {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .step-dot[aria-current="step"] {
+      background-color: var(--blue-solid);
+      border: 2px solid var(--blue-outline);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .custom-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-block-start: 10px;
+      border-block-start: 1px solid var(--border-subtle);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .custom-form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .custom-form label {
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+    }
+
+    .custom-form input {
+      min-block-size: var(--target-size);
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-stage);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      inline-size: min(340px, 70vw);
+    }
+
+    .hint-text {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .warn { color: var(--amber-text); }
+
+    @media (max-width: 860px) { .lower { grid-template-columns: 1fr; } }
+
+    @media (max-width: 640px) {
+      .controls-row { flex-direction: column; align-items: stretch; }
+      .nav-buttons { justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="top-bar">
+      <div class="title-group">
+        <span id="phase-badge" class="phase-badge" data-kind="encode">Initial Setup</span>
+        <h1>Encode and Decode Strings <code>encode(strs)</code> / <code>decode(s)</code></h1>
+      </div>
+      <span id="step-counter" class="step-counter">Step 1 of 1</span>
+    </header>
+
+    <div class="mode-group" role="group" aria-label="Strategy">
+      <span class="presets-label">Strategy</span>
+      <button id="mode-prefix" class="secondary mode-btn" data-mode="prefix" type="button" aria-pressed="true">Length prefix (correct)</button>
+      <button id="mode-naive" class="secondary mode-btn" data-mode="naive" type="button" aria-pressed="false">Naive delimiter (breaks)</button>
+    </div>
+
+    <section class="stage-panel" aria-label="Algorithm state">
+      <div class="row">
+        <h2 class="row-title">strs <small>the original list</small></h2>
+        <div id="strs-chips" class="chips"></div>
+      </div>
+
+      <div class="row">
+        <h2 class="row-title">encoded string <small id="enc-meta"></small></h2>
+        <div id="enc-scroll" class="scroll-x" tabindex="0" role="region" aria-label="Encoded string characters (scrollable)">
+          <div id="enc-cells" class="cells"></div>
+        </div>
+        <div id="legend" class="legend"></div>
+      </div>
+
+      <div class="row">
+        <h2 class="row-title">decoded <small id="dec-meta"></small></h2>
+        <div id="dec-chips" class="chips"></div>
+      </div>
+
+      <div id="verdict" class="verdict" aria-live="polite"></div>
+    </section>
+
+    <div class="lower">
+      <section class="side-panel" aria-label="Code">
+        <h2 id="code-title" class="panel-title">Code</h2>
+        <pre id="code-box" class="code-box"></pre>
+      </section>
+
+      <section class="explain-panel" aria-live="polite" aria-atomic="true">
+        <div class="explain-head">
+          <code id="code-pill" class="code-pill"></code>
+          <span id="action-tag" class="action-tag"></span>
+        </div>
+        <p id="explain-text" class="explain-text"></p>
+      </section>
+    </div>
+
+    <nav class="controls-row" aria-label="Step navigation">
+      <div class="nav-buttons">
+        <button id="prev-btn" class="primary" type="button">Previous</button>
+        <button id="next-btn" class="primary" type="button">Next Step</button>
+      </div>
+      <button id="reset-btn" class="secondary" type="button">Reset</button>
+    </nav>
+
+    <div id="step-dots" class="step-dots" role="group" aria-label="Jump to step"></div>
+
+    <div class="presets-wrap">
+      <span class="presets-label">Test cases</span>
+      <div id="presets" class="presets" role="group" aria-label="Preset test cases"></div>
+    </div>
+
+    <footer class="custom-bar">
+      <form id="custom-form" class="custom-form">
+        <label for="json-input">strs (JSON):</label>
+        <input id="json-input" type="text" value='["we","say",":","yes"]' aria-describedby="list-hint" spellcheck="false">
+        <button class="secondary" type="submit">Apply</button>
+      </form>
+      <span id="list-hint" class="hint-text">Tip: Left / Right arrow keys step through (up to 8 strings, 60 characters)</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const MAX_STRINGS = 8;
+      const MAX_CHARS = 60;
+
+      const $ = (id) => document.getElementById(id);
+      const phaseBadge = $('phase-badge');
+      const stepCounter = $('step-counter');
+      const strsChips = $('strs-chips');
+      const encCells = $('enc-cells');
+      const encMeta = $('enc-meta');
+      const legend = $('legend');
+      const decChips = $('dec-chips');
+      const decMeta = $('dec-meta');
+      const verdictEl = $('verdict');
+      const codeTitle = $('code-title');
+      const codeBox = $('code-box');
+      const codePill = $('code-pill');
+      const actionTag = $('action-tag');
+      const explainText = $('explain-text');
+      const prevBtn = $('prev-btn');
+      const nextBtn = $('next-btn');
+      const resetBtn = $('reset-btn');
+      const stepDots = $('step-dots');
+      const presetsEl = $('presets');
+      const customForm = $('custom-form');
+      const jsonInput = $('json-input');
+      const listHint = $('list-hint');
+      const modeButtons = [$('mode-prefix'), $('mode-naive')];
+
+      const DEFAULT_HINT = listHint.textContent;
+
+      // Mirrors the cases in index.test.ts
+      const PRESETS = [
+        { label: 'Example 1', strs: ['neet', 'code', 'love', 'you'] },
+        { label: 'Example 2', strs: ['we', 'say', ':', 'yes'] },
+        { label: 'Empty list', strs: [] },
+        { label: 'One empty string', strs: [''] },
+        { label: 'Empties mixed', strs: ['', 'a', ''] },
+        { label: 'Contains #', strs: ['a#b', '#', '##'] },
+        { label: 'Looks like a prefix', strs: ['3#abc', '12#', '5#'] },
+        { label: 'Contains , ; |', strs: ['a,b', ';', '|x|'] },
+        { label: 'Delimiter trap', strs: ['a,b', 'c'] },
+        { label: 'Whitespace', strs: [' ', 'a b', '\t', 'x\ny'] },
+        { label: 'Two-digit length', strs: ['abcdefghijkl', 'x'] },
+        { label: 'Unicode', strs: ['héllo', '日本'] },
+      ];
+
+      const PREFIX_CODE = [
+        'export function encode(strs: string[]): string {',   // 0
+        '  const parts: string[] = [];',                      // 1
+        '  for (const s of strs) {',                          // 2
+        '    parts.push(`${s.length}#${s}`);',                // 3
+        '  }',                                                // 4
+        "  return parts.join('');",                           // 5
+        '}',                                                  // 6
+        '',                                                   // 7
+        'export function decode(s: string): string[] {',      // 8
+        '  const res: string[] = [];',                        // 9
+        '  let i = 0;',                                       // 10
+        '  while (i < s.length) {',                           // 11
+        "    const j = s.indexOf('#', i);",                   // 12
+        '    const len = Number(s.slice(i, j));',             // 13
+        '    res.push(s.slice(j + 1, j + 1 + len));',         // 14
+        '    i = j + 1 + len;',                               // 15
+        '  }',                                                // 16
+        '  return res;',                                      // 17
+        '}',                                                  // 18
+      ];
+
+      const NAIVE_CODE = [
+        '// Naive: pick a delimiter and hope it never appears in the data',  // 0
+        "export const encode = (strs: string[]) => strs.join(',');",         // 1
+        "export const decode = (s: string) => s.split(',');",                // 2
+      ];
+
+      let mode = 'prefix';
+      let strs = PRESETS[1].strs.slice();
+      let steps = [];
+      let currentStep = 0;
+      let activePreset = 1;
+
+      // ---------- helpers ----------
+
+      const showCh = (ch) => {
+        const code = ch.charCodeAt(0);
+        if (ch === ' ') return '␣';
+        if (ch === '\n') return '↵';
+        if (ch === '\t') return '⇥';
+        if (ch === '\r') return '␍';
+        if (code === 0) return '␀';
+        if (code < 32) return '·';
+        if (code >= 0xd800 && code <= 0xdfff) return '▯';
+        return ch;
+      };
+
+      const showStr = (s) => (s === '' ? '""' : '"' + Array.from(s, showCh).join('') + '"');
+      const sameList = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+      // ---------- step builders ----------
+
+      function buildPrefixSteps(list) {
+        const out = [];
+        const n = list.length;
+        const segs = [];
+        let enc = '';
+
+        const snap = (extra) => ({
+          kind: 'encode', strs: list, enc, segs: segs.map((g) => ({ ...g })),
+          decoded: null, seg: null, stage: null, ptrs: null,
+          consumedSegs: 0, curStr: null, fresh: false, verdict: null, ...extra,
+        });
+
+        out.push(snap({
+          phase: 'Initial Setup', line: 0,
+          code: `encode(${JSON.stringify(list)})`, tag: 'Start',
+          text: n === 0
+            ? 'The list is empty. We must be able to tell this apart from a list that holds one empty string, so watch what encode produces.'
+            : `We have ${n} string${n === 1 ? '' : 's'} to pack into ONE string. Rule: write each string's length, then "#", then the string itself. Decoding will read the length first, so it knows exactly how many characters to take.`,
+        }));
+
+        list.forEach((s, idx) => {
+          const start = enc.length;
+          const digits = String(s.length);
+          enc += `${digits}#${s}`;
+          segs.push({ start, hash: start + digits.length, end: enc.length });
+          out.push(snap({
+            phase: `Encode · strs[${idx}]`, line: 3,
+            code: `parts.push(\`\${${s.length}}#\${${showStr(s)}}\`)`,
+            tag: `${s.length}#${showStr(s)}`,
+            text: s === ''
+              ? `strs[${idx}] is empty, so it contributes just "0#". The length 0 is what lets decode see an empty string here instead of nothing.`
+              : `strs[${idx}] = ${showStr(s)} has length ${s.length}, so append "${s.length}#" followed by the ${s.length} character${s.length === 1 ? '' : 's'} of the string.${s.includes('#') ? ' It contains "#" itself, and that is fine: decode will never search inside it.' : ''}`,
+            curStr: idx, fresh: true,
+          }));
+        });
+
+        out.push(snap({
+          phase: 'Encode · Done', line: 5,
+          code: "return parts.join('');",
+          tag: `${enc.length} chars`,
+          text: n === 0
+            ? 'Nothing was appended, so the encoded string is "" (empty). A list holding one empty string would encode to "0#", so the two cases stay distinct.'
+            : `Join all the pieces: the encoded string has ${enc.length} characters. It is a single plain string you can store or send. Now decode must rebuild the list from only this string.`,
+        }));
+
+        // Decode
+        const decoded = [];
+        out.push(snap({
+          phase: 'Decode · Setup', kind: 'decode', line: 10,
+          code: 'const res = []; let i = 0;', tag: 'i = 0',
+          text: `Start at i = 0 with an empty result. While i is inside the string, one whole item is decoded per loop. i always points at the first digit of the next length.`,
+          decoded: [], ptrs: { i: 0 },
+        }));
+
+        let i = 0;
+        segs.forEach((g, k) => {
+          const j = g.hash;
+          const len = g.end - g.hash - 1;
+          const item = enc.slice(j + 1, j + 1 + len);
+
+          out.push(snap({
+            phase: `Decode · Item ${k + 1} · Find #`, kind: 'decode', line: 12,
+            code: `const j = s.indexOf('#', ${i});  // ${j}`, tag: `j = ${j}`,
+            text: `Search for the first "#" at or after i = ${i}. It is at j = ${j}. Digits never contain "#", so this "#" must be the one that ends the length, and the characters from i to j - 1 are the length.`,
+            decoded: decoded.slice(), seg: k, stage: 'find', ptrs: { i, j }, consumedSegs: k,
+          }));
+
+          out.push(snap({
+            phase: `Decode · Item ${k + 1} · Read Length`, kind: 'decode', line: 13,
+            code: `const len = Number(s.slice(${i}, ${j}));  // ${len}`, tag: `len = ${len}`,
+            text: `s.slice(${i}, ${j}) is "${enc.slice(i, j)}", so len = ${len}. The next ${len} character${len === 1 ? '' : 's'} after the "#" are this item, whatever they contain.`,
+            decoded: decoded.slice(), seg: k, stage: 'len', ptrs: { i, j }, consumedSegs: k,
+          }));
+
+          decoded.push(item);
+          const nextI = j + 1 + len;
+          out.push(snap({
+            phase: `Decode · Item ${k + 1} · Take It`, kind: 'decode', line: [14, 15],
+            code: `res.push(s.slice(${j + 1}, ${j + 1 + len}));  i = ${nextI};`, tag: `take ${showStr(item)}`,
+            text: len === 0
+              ? `len is 0, so s.slice(${j + 1}, ${j + 1}) is the empty string: push "". Then i = ${j} + 1 + 0 = ${nextI}.`
+              : `Take exactly ${len} character${len === 1 ? '' : 's'}: ${showStr(item)}. Then jump i = ${j} + 1 + ${len} = ${nextI}, straight past the payload.${item.includes('#') ? ' The "#" inside the payload was skipped without ever being looked at.' : ''}`,
+            decoded: decoded.slice(), seg: k, stage: 'slice', ptrs: { i, j, nextI }, consumedSegs: k, fresh: true,
+          }));
+          i = nextI;
+        });
+
+        const ok = sameList(decoded, list);
+        out.push(snap({
+          phase: 'Complete · Return', kind: ok ? 'done' : 'fail', line: 17,
+          code: `return [${decoded.map(showStr).join(', ')}];`,
+          tag: ok ? 'Round trip OK' : 'Mismatch',
+          text: n === 0
+            ? 'i = 0 is not less than s.length = 0, so the loop never runs and decode returns []. That matches the original empty list.'
+            : `i = ${i} reached s.length = ${enc.length}, so the loop ends and decode returns ${decoded.length} string${decoded.length === 1 ? '' : 's'}. They match the original list exactly, in order.`,
+          decoded: decoded.slice(), consumedSegs: segs.length, ptrs: { i },
+          verdict: { ok, text: ok ? 'decode(encode(strs)) equals strs' : 'decode(encode(strs)) differs from strs' },
+        }));
+
+        return out;
+      }
+
+      function buildNaiveSteps(list) {
+        const out = [];
+        const enc = list.join(',');
+        const decoded = enc.split(',');
+        const ok = sameList(decoded, list);
+
+        const base = (extra) => ({
+          kind: 'encode', strs: list, enc: '', segs: null, delim: ',',
+          decoded: null, seg: null, stage: null, ptrs: null,
+          consumedSegs: 0, curStr: null, fresh: false, verdict: null, ...extra,
+        });
+
+        out.push(base({
+          phase: 'Initial Setup', line: 0,
+          code: `encode(${JSON.stringify(list)})`, tag: 'Naive idea',
+          text: 'The tempting idea: glue the strings together with a separator such as "," and split on it later. It works until a string contains the separator, and it cannot tell an empty list from a list with one empty string.',
+        }));
+
+        out.push(base({
+          phase: 'Encode · join', line: 1,
+          code: "strs.join(',')", tag: `${enc.length} chars`, enc,
+          text: list.length === 0
+            ? 'join of an empty list is "" (the empty string).'
+            : `strs.join(",") gives ${showStr(enc)}. The commas that came from the separator and the commas that were already inside strings now look identical.`,
+        }));
+
+        out.push(base({
+          phase: 'Decode · split', kind: 'decode', line: 2,
+          code: "s.split(',')", tag: `${decoded.length} piece${decoded.length === 1 ? '' : 's'}`, enc, decoded,
+          text: `s.split(",") cuts at every comma and returns ${decoded.length} piece${decoded.length === 1 ? '' : 's'}: [${decoded.map(showStr).join(', ')}]. The original list had ${list.length}.`,
+        }));
+
+        let why;
+        if (ok) {
+          why = 'It happens to round-trip here, but only because no string contains the separator and the list is not empty. Try the "Contains , ; |", "Delimiter trap", "Empty list" or "One empty string" test cases.';
+        } else if (list.length === 0) {
+          why = 'The empty list encoded to "", and "".split(",") returns [""], one empty string. An empty list and a list holding one empty string are indistinguishable.';
+        } else {
+          why = `A comma inside a string was mistaken for a separator, so the list was cut in the wrong places: we got ${decoded.length} string${decoded.length === 1 ? '' : 's'} instead of ${list.length}. Picking a different separator only moves the problem.`;
+        }
+
+        out.push(base({
+          phase: 'Complete · Verdict', kind: ok ? 'done' : 'fail', line: 2,
+          code: ok ? 'decode(encode(strs)) equals strs' : 'decode(encode(strs)) !== strs',
+          tag: ok ? 'Lucky' : 'Broken',
+          text: why, enc, decoded,
+          verdict: { ok, text: ok ? 'Equal, but only by luck of the input' : 'Not equal: the naive delimiter loses information' },
+        }));
+
+        return out;
+      }
+
+      function buildSteps(list) {
+        return mode === 'prefix' ? buildPrefixSteps(list) : buildNaiveSteps(list);
+      }
+
+      // ---------- rendering ----------
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function segmentOf(c, segs) {
+        for (let s = 0; s < segs.length; s++) {
+          const g = segs[s];
+          if (c >= g.start && c < g.end) {
+            return { seg: s, role: c < g.hash ? 'len' : c === g.hash ? 'sep' : 'payload' };
+          }
+        }
+        return { seg: -1, role: 'plain' };
+      }
+
+      function renderStrs(step) {
+        strsChips.replaceChildren();
+        if (step.strs.length === 0) {
+          strsChips.appendChild(el('span', 'empty-note', '[]  (empty list)'));
+          return;
+        }
+        step.strs.forEach((s, idx) => {
+          const chip = el('span', 'chip');
+          if (step.kind === 'encode' && step.curStr === idx) chip.classList.add('cur');
+          chip.append(el('span', 'ci', String(idx)), el('span', s === '' ? 'empty' : '', showStr(s)));
+          strsChips.appendChild(chip);
+        });
+      }
+
+      function renderEncoded(step) {
+        encCells.replaceChildren();
+        const enc = step.enc;
+        const segs = step.segs;
+        const p = step.ptrs || {};
+        const lastIdx = segs ? segs.length - 1 : -1;
+
+        encMeta.textContent = enc.length === 0 && step.phase === 'Initial Setup'
+          ? 'not built yet'
+          : `length ${enc.length}`;
+
+        if (enc.length === 0) {
+          encCells.appendChild(el('span', 'empty-note', step.phase === 'Initial Setup' ? 'not built yet' : '"" (empty string)'));
+        }
+
+        const total = enc.length + (Object.values(p).includes(enc.length) ? 1 : 0);
+        for (let c = 0; c < total; c++) {
+          const isEnd = c === enc.length;
+          const cell = el('div', 'cell');
+          let role = 'plain';
+          let seg = -1;
+
+          if (!isEnd) {
+            if (segs) ({ seg, role } = segmentOf(c, segs));
+            else if (enc[c] === step.delim) role = 'sep';
+          } else {
+            role = 'end';
+          }
+          cell.classList.add(`c-${role}`);
+
+          if (segs && step.kind !== 'encode') {
+            if (seg !== -1 && seg < step.consumedSegs) cell.classList.add('dim');
+            if (seg !== -1 && seg === step.seg) cell.classList.add('seg');
+            if (step.stage === 'find' && c >= p.i && c <= p.j) cell.classList.add('hot');
+            if (step.stage === 'len' && c >= p.i && c < p.j) cell.classList.add('hot');
+            if (step.stage === 'slice' && seg === step.seg && role === 'payload') cell.classList.add('hot');
+          }
+          if (step.kind === 'encode' && step.fresh && seg === lastIdx && lastIdx !== -1 && step.curStr === lastIdx) {
+            cell.classList.add('fresh');
+          }
+
+          const ptr = el('div', 'ptr');
+          if (c === p.i) ptr.appendChild(el('span', 'p-i', 'i'));
+          if (c === p.j) ptr.appendChild(el('span', 'p-j', ' j'));
+          if (c === p.nextI) ptr.appendChild(el('span', 'p-n', ' next i'));
+
+          cell.append(el('span', 'idx', String(c)), el('div', 'box', isEnd ? 'end' : showCh(enc[c])), ptr);
+          encCells.appendChild(cell);
+        }
+
+        legend.replaceChildren();
+        if (step.segs) {
+          legend.append(el('span', 'l-len', 'length digits'), el('span', 'l-sep', '# delimiter'), el('span', 'l-payload', 'payload (copied as-is)'));
+        } else {
+          legend.append(el('span', 'l-sep', 'comma (every one is treated as a separator)'));
+        }
+      }
+
+      function renderDecoded(step) {
+        decChips.replaceChildren();
+        decMeta.textContent = step.decoded ? `${step.decoded.length} item${step.decoded.length === 1 ? '' : 's'}` : '';
+        if (!step.decoded) {
+          decChips.appendChild(el('span', 'empty-note', 'not decoded yet'));
+          return;
+        }
+        if (step.decoded.length === 0) {
+          decChips.appendChild(el('span', 'empty-note', '[]  (empty list)'));
+          return;
+        }
+        step.decoded.forEach((s, idx) => {
+          const chip = el('span', 'chip');
+          const isLast = idx === step.decoded.length - 1;
+          if (step.verdict) {
+            chip.classList.add(idx < step.strs.length && step.strs[idx] === s ? 'good' : 'bad');
+          } else if (isLast && step.fresh) {
+            chip.classList.add('fresh');
+          }
+          chip.append(el('span', 'ci', String(idx)), el('span', s === '' ? 'empty' : '', showStr(s)));
+          decChips.appendChild(chip);
+        });
+      }
+
+      function renderVerdict(step) {
+        verdictEl.className = 'verdict';
+        if (!step.verdict) {
+          verdictEl.textContent = 'Result: pending';
+          return;
+        }
+        verdictEl.classList.add(step.verdict.ok ? 'ok' : 'bad');
+        verdictEl.textContent = (step.verdict.ok ? '✓ ' : '✗ ') + step.verdict.text;
+      }
+
+      function renderCode(step) {
+        const code = mode === 'prefix' ? PREFIX_CODE : NAIVE_CODE;
+        codeTitle.textContent = mode === 'prefix' ? 'Code (length prefix)' : 'Code (naive delimiter)';
+        codeBox.replaceChildren();
+        const lines = Array.isArray(step.line) ? step.line : [step.line];
+        code.forEach((line, idx) => {
+          codeBox.appendChild(el('span', 'code-line' + (lines.includes(idx) ? ' on' : ''), line === '' ? ' ' : line));
+        });
+      }
+
+      function render() {
+        const step = steps[currentStep];
+        phaseBadge.textContent = step.phase;
+        phaseBadge.dataset.kind = step.kind;
+        stepCounter.textContent = `Step ${currentStep + 1} of ${steps.length}`;
+        codePill.textContent = step.code;
+        actionTag.textContent = step.tag;
+        explainText.textContent = step.text;
+        prevBtn.disabled = currentStep === 0;
+        nextBtn.disabled = currentStep === steps.length - 1;
+
+        renderStrs(step);
+        renderEncoded(step);
+        renderDecoded(step);
+        renderVerdict(step);
+        renderCode(step);
+
+        stepDots.replaceChildren();
+        steps.forEach((_, idx) => {
+          const btn = el('button', 'step-dot', String(idx));
+          btn.type = 'button';
+          btn.setAttribute('aria-label', `Go to step ${idx + 1} of ${steps.length}`);
+          if (idx === currentStep) btn.setAttribute('aria-current', 'step');
+          btn.addEventListener('click', () => { currentStep = idx; render(); });
+          stepDots.appendChild(btn);
+        });
+
+        presetsEl.querySelectorAll('button').forEach((b, i) => {
+          b.setAttribute('aria-pressed', String(i === activePreset));
+        });
+        modeButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+      }
+
+      function load(list, presetIdx, hint) {
+        strs = list;
+        activePreset = presetIdx;
+        jsonInput.value = JSON.stringify(strs);
+        steps = buildSteps(strs);
+        currentStep = 0;
+        listHint.textContent = hint || DEFAULT_HINT;
+        listHint.classList.toggle('warn', Boolean(hint));
+        render();
+      }
+
+      PRESETS.forEach((p, idx) => {
+        const btn = el('button', 'secondary preset-btn', p.label);
+        btn.type = 'button';
+        btn.title = JSON.stringify(p.strs);
+        btn.addEventListener('click', () => load(p.strs.slice(), idx));
+        presetsEl.appendChild(btn);
+      });
+
+      modeButtons.forEach((b) => {
+        b.addEventListener('click', () => {
+          mode = b.dataset.mode;
+          load(strs, activePreset);
+        });
+      });
+
+      prevBtn.addEventListener('click', () => { if (currentStep > 0) { currentStep--; render(); } });
+      nextBtn.addEventListener('click', () => { if (currentStep < steps.length - 1) { currentStep++; render(); } });
+      resetBtn.addEventListener('click', () => { currentStep = 0; render(); });
+
+      document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag === 'INPUT') return;
+        if (e.key === 'ArrowLeft' && currentStep > 0) { currentStep--; render(); }
+        else if (e.key === 'ArrowRight' && currentStep < steps.length - 1) { currentStep++; render(); }
+      });
+
+      customForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        let parsed;
+        try {
+          parsed = JSON.parse(jsonInput.value);
+        } catch {
+          listHint.textContent = 'Not valid JSON. Example: ["we","say",":","yes"]';
+          listHint.classList.add('warn');
+          return;
+        }
+        if (!Array.isArray(parsed) || !parsed.every((s) => typeof s === 'string')) {
+          listHint.textContent = 'Input must be a JSON array of strings.';
+          listHint.classList.add('warn');
+          return;
+        }
+        const chars = parsed.reduce((sum, s) => sum + s.length, 0);
+        if (parsed.length > MAX_STRINGS || chars > MAX_CHARS) {
+          listHint.textContent = `Too big to draw: ${parsed.length} strings / ${chars} characters (limit ${MAX_STRINGS} / ${MAX_CHARS}).`;
+          listHint.classList.add('warn');
+          return;
+        }
+        load(parsed, -1);
+      });
+
+      load(strs, activePreset);
+    })();
+  </script>
+</body>
+</html>

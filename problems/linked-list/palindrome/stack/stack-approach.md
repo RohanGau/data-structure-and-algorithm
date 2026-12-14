@@ -32,7 +32,7 @@ isPalindrome(): boolean {
 }
 ```
 
-1. **Pass 1 — Push all values (`O(n)`)**: Traverse from `this.head` and push each `curr.value` onto `values`. The top of the stack (`values[values.length - 1]`) is now the tail value.
+1. **Pass 1 — Push all values (`O(n)`)**: Traverse from `this.head` and push each `curr.value` onto `values`. The top of the stack (`values[values.length - 1]`) is now the tail value.`
 2. **Pass 2 — Compare from head while popping**: Reset `curr = this.head`. On each node, `values.pop()` gives the corresponding element from the back. Any mismatch exits early with `false`.
 3. **Return `true`**: When `curr` reaches `null`, every node matched its mirror.
 
