@@ -25,7 +25,7 @@ Option 3, at `rohangautam.dev/dsa/` (stage: `stage.rohangautam.dev/dsa/`).
 - All problems are published, `wip` included (user's choice).
 - Visualizers: the `staticSite()` plugin in `fsPlugin.js` copies each `problems/**/*.html` unchanged to `dist/problems/` and lists them in `virtual:dsa-visualizers`. The header shows a link for each visualizer in the open file's folder, opening in a new tab.
 - Hosting: Worker `dsa` (`dsa-stage` for stage) with static assets only, `[assets] base_path = "/dsa"` in `wrangler.toml`. No Worker code.
-- Headers (`playground/public/_headers`): the playground CSP allows `'wasm-unsafe-eval'` (esbuild-wasm), `worker-src blob:` (runner) and inline styles (Monaco). Visualizers get their own CSP (`! Content-Security-Policy` detaches the first) with inline scripts allowed and `connect-src 'none'`.
+- Headers (`playground/public/_headers`): the playground CSP allows `'wasm-unsafe-eval'` (esbuild-wasm), `worker-src blob:` (runner) and inline styles (Monaco). Visualizers get their own CSP (`! Content-Security-Policy` detaches the first) with inline scripts allowed and `connect-src` limited to the Cloudflare Web Analytics beacon, which both CSPs allow.
 - CI: `verify` now also runs `pnpm build`. Job `deploy` runs after `verify` on push only: `develop` deploys stage, `main` deploys production. Cloudflare secrets live in GitHub Environments `stage` (develop only) and `production` (main only).
 
 ## Consequences
