@@ -6,7 +6,8 @@ _Last updated: 2026-12-15, tooling setup mirroring frontend-architecture-lab._
 
 - pnpm, Prettier, husky + lint-staged, commit-msg check, GitHub Actions `verify` and agent docs are in place ([ADR-0001](../adr/0001-tooling-and-solved-wip-gates.md)).
 - TRACKER: 7 solved, 6 wip. Gate: 185 tests blocking and green; wip report 66 failed, 172 passed.
-- Branches: `develop` created for work; `main` protected (PR + `verify`).
+- `develop` pushed, CI green. PR #1 (`develop` -> `main`) open. `main` protected (PR + `verify`, admins included); `develop` blocks force-push and deletion.
+- Remote is SSH (`git@github.com:...`); the HTTPS token lacked `workflow` scope.
 
 ## Next
 
@@ -16,7 +17,7 @@ _Last updated: 2026-12-15, tooling setup mirroring frontend-architecture-lab._
 
 ## Waiting on the user
 
-- Nothing.
+- Merge PR #1 into `main`.
 
 ## Assumptions made
 
