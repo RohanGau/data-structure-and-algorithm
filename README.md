@@ -29,6 +29,7 @@ Each problem folder has a status in [docs/TRACKER.md](docs/TRACKER.md): `solved`
 
 - `pnpm test` / `pnpm typecheck` – playground + `solved` problems must pass; `wip` tests run as a report only.
 - `pnpm verify` – Prettier check, TRACKER check, typecheck, tests, build. Runs on `git push` and in GitHub Actions; pushes to `develop`/`main` then deploy stage/production.
+- `pnpm vitals` – after `pnpm build`: Lighthouse mobile, median of 3, Core Web Vitals budgets for the playground and every visualizer ([ADR-0003](docs/adr/0003-web-vitals-budgets.md)). CI runs it before deploy.
 - On commit: Prettier formats staged files; commit messages follow conventional commits (`feat(arrays): two sum`).
 - Finished a problem? Set its row to `solved`.
 

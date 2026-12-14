@@ -19,16 +19,28 @@ body {
   flex-direction: column;
   height: 100%;
 }
+/* One fixed-height row: the path and visualizer links arrive after load, and a wrapping header
+   would push the editor down (CLS 0.47 on a 412 px screen). Narrow screens scroll sideways. */
 header {
+  flex: none;
   display: flex;
   gap: 10px;
   align-items: center;
-  padding: 8px 12px;
+  height: 48px;
+  padding: 0 12px;
+  overflow-x: auto;
+  white-space: nowrap;
   background: #2d2d2d;
 }
+header > * {
+  flex: none;
+}
 header .path {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   opacity: 0.7;
-  margin-right: auto;
   margin-left: 8px;
   font-family: ui-monospace, Menlo, monospace;
 }
