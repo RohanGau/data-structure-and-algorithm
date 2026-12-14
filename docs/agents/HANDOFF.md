@@ -5,7 +5,7 @@ _Last updated: 2026-12-15, tooling setup mirroring frontend-architecture-lab._
 ## Now
 
 - pnpm, Prettier, husky + lint-staged, commit-msg check, GitHub Actions `verify` and agent docs are in place ([ADR-0001](../adr/0001-tooling-and-solved-wip-gates.md)).
-- TRACKER: 7 solved, 6 wip. Gate: 185 tests blocking and green; wip report 66 failed, 172 passed.
+- TRACKER: 4 solved, 9 wip. Gate: 185 tests blocking and green; wip report 66 failed, 172 passed.
 - `develop` pushed, CI green. PR #1 (`develop` -> `main`) open. `main` protected (PR + `verify`, admins included); `develop` blocks force-push and deletion.
 - Remote is SSH (`git@github.com:...`); the HTTPS token lacked `workflow` scope.
 
@@ -22,7 +22,6 @@ _Last updated: 2026-12-15, tooling setup mirroring frontend-architecture-lab._
 ## Assumptions made
 
 - Folders with passing tests but type errors are `wip`, not `solved`.
-- Palindrome folders without errors are `solved` even though they have no tests yet.
 - No `vite build` gate: the playground is dev-only.
 - One Prettier pass over the repo, in its own `style:` commit.
 

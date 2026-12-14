@@ -63,6 +63,10 @@ function classify() {
       errors.push(`docs/TRACKER.md: ${folder} has status "${s}"; use solved or wip`);
     else if (!folders.has(folder)) errors.push(`docs/TRACKER.md: ${folder} has no .js/.ts files`);
     else if (status.has(folder)) errors.push(`docs/TRACKER.md: ${folder} is listed twice`);
+    else if (s === 'solved' && !folders.get(folder).some((f) => TEST.test(f)))
+      errors.push(
+        `docs/TRACKER.md: ${folder} is solved but has no tests; add tests or mark it wip`
+      );
     else status.set(folder, s);
   }
   for (const folder of folders.keys()) {
