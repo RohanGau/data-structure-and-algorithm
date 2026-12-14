@@ -2,21 +2,34 @@
   "name": "data-structure-and-algorithm",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@10.14.0",
+  "engines": {
+    "node": ">=22.19.0"
+  },
   "scripts": {
-    "test": "vitest run",
+    "test": "node scripts/gate.mjs test",
     "test:watch": "vitest",
     "test:js": "vitest run .test.js",
     "test:ts": "vitest run .test.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node scripts/gate.mjs typecheck",
     "play": "vite",
     "run:file": "node",
-    "watch:file": "node --watch"
+    "watch:file": "node --watch",
+    "typecheck:all": "tsc --noEmit",
+    "test:all": "vitest run",
+    "format": "prettier --write .",
+    "check": "prettier --check . && node scripts/gate.mjs check && node scripts/check-agents.mjs",
+    "verify": "pnpm check && pnpm typecheck && pnpm test",
+    "prepare": "husky"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.3",
     "typescript": "^5.9.3",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
