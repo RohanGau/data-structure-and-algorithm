@@ -1,26 +1,10 @@
-export interface FileList {
-  folders: string[];
-  files: string[];
-}
+// `import.meta.env.DEV` is a build-time constant, so each build contains one implementation.
+import type { FileApi } from './api.types.ts';
 
-const json = async (r: Response) => {
-  const body = await r.json();
-  if (!r.ok) throw new Error(body.error ?? r.statusText);
-  return body;
-};
-const post = (url: string, data: unknown) =>
-  fetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(data),
-  }).then(json);
+export type { FileList } from './api.types.ts';
 
-export const listFiles = (): Promise<FileList> => fetch('/__fs/list').then(json);
-export const readFile = async (path: string): Promise<string> =>
-  (await fetch(`/__fs/read?path=${encodeURIComponent(path)}`).then(json)).content;
-export const writeFile = (path: string, content: string) => post('/__fs/write', { path, content });
-export const createProblem = (
-  folder: string,
-  name: string,
-  lang: 'ts' | 'js'
-): Promise<{ files: string[] }> => post('/__fs/create', { folder, name, lang });
+const { api }: { api: FileApi } = import.meta.env.DEV
+  ? await import('./api.dev.ts')
+  : await import('./api.static.ts');
+
+export const { storage, listFiles, readFile, writeFile, createProblem } = api;

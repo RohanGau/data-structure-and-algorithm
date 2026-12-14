@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Editor from '@monaco-editor/react';
 import { monaco } from './monaco';
-import { createProblem, listFiles, readFile, writeFile } from './api';
+import { createProblem, listFiles, readFile, storage, writeFile } from './api';
 import { bundle } from './runner/compile';
 import { runBundle } from './runner/run';
 import { OutputPanel, type OutItem } from './components/OutputPanel';
@@ -35,9 +35,20 @@ function findTest(path: string, files: Record<string, string>): string | null {
   );
 }
 
+const folderOf = (path: string) => path.slice(0, path.lastIndexOf('/'));
+/** Visualizer pages that sit in the same folder as the open file. */
+const visualizersFor = (path: string, all: string[]) =>
+  path ? all.filter((v) => folderOf(v) === folderOf(path)) : [];
+const visualizerLabel = (v: string) =>
+  `${v
+    .slice(v.lastIndexOf('/') + 1)
+    .replace(/-visualizer\.html$/, '')
+    .replace(/-/g, ' ')} visualizer`;
+
 export function App() {
   const [folders, setFolders] = useState<string[]>([]);
   const [files, setFiles] = useState<string[]>([]);
+  const [visualizers, setVisualizers] = useState<string[]>([]);
   const [current, setCurrent] = useState('');
   const [dirty, setDirty] = useState<Set<string>>(new Set());
   const [items, setItems] = useState<OutItem[]>([]);
@@ -65,6 +76,7 @@ export function App() {
       }
       setFolders(list.folders);
       setFiles(list.files);
+      setVisualizers(list.visualizers);
       setCurrent(
         (c) =>
           select ??
@@ -168,7 +180,7 @@ export function App() {
     await writeFile(current, value);
     saved.current[current] = value;
     refreshDirty();
-    setStatus(`saved ${current}`);
+    setStatus(storage === 'browser' ? `saved ${current} in this browser` : `saved ${current}`);
   }, [current, refreshDirty]);
 
   // Editor commands are registered once; keep them pointing at the latest handlers.
@@ -205,7 +217,21 @@ export function App() {
         <button disabled={!dirty.has(current)} onClick={() => actions.current.save()}>
           💾 Save
         </button>
-        <span className="muted status">{status}</span>
+        {visualizersFor(current, visualizers).map((v) => (
+          <a
+            key={v}
+            className="visualizer"
+            href={`${import.meta.env.BASE_URL}problems/${v}`}
+            target="_blank"
+            rel="noopener"
+            title={`Open ${v} in a new tab`}
+          >
+            ◐ {visualizerLabel(v)}
+          </a>
+        ))}
+        <span className="muted status">
+          {status || (storage === 'browser' ? 'Edits are saved in this browser only.' : '')}
+        </span>
       </header>
       <div className="body">
         <Sidebar

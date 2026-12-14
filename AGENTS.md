@@ -25,11 +25,12 @@ Default to acting. If something is ambiguous, check PREFERENCES and the ADRs; if
 
 ```
 problems/<topic>/<problem>/   # one folder per problem (or per approach): .js .ts .test.js .test.ts approach.md visualizer.html
-playground/                   # React + Monaco + esbuild-wasm runner; dev server only (fsPlugin.js serves /__fs/*)
+playground/                   # React + Monaco + esbuild-wasm runner; dev: fsPlugin.js serves /__fs/*, build: static, edits in localStorage
 docs/TRACKER.md               # one row per problem folder with status solved | wip
 docs/agents/                  # memory: HANDOFF, PREFERENCES, GLOSSARY
 docs/adr/                     # decisions about tooling
 scripts/gate.mjs              # status-aware check, typecheck and test
+wrangler.toml                 # Workers dsa / dsa-stage serving dist/ at /dsa/ (ADR-0002)
 ```
 
 ## Commands
@@ -43,14 +44,17 @@ pnpm typecheck       # gate: playground + solved only
 pnpm test:all        # every test, no gate
 pnpm typecheck:all   # every file, no gate
 pnpm check           # prettier --check + tracker check + agent docs check
-pnpm verify          # check + typecheck + test (what pre-push and CI run)
+pnpm build           # static playground + visualizers into dist/
+pnpm preview         # build, then serve dist at http://localhost:8788/dsa/ (wrangler dev)
+pnpm verify          # check + typecheck + test + build (what pre-push and CI run)
 ```
 
 ## Quality gates ([ADR-0001](docs/adr/0001-tooling-and-solved-wip-gates.md))
 
 - Status lives in the TRACKER **Status** column. `solved` blocks hooks and CI; `wip` never blocks. A new folder not in the TRACKER counts as `wip` and `pnpm check` warns.
 - Hooks: pre-commit = Prettier on staged files + tracker check; commit-msg = conventional commits; pre-push = `pnpm verify`.
-- CI: GitHub Actions `verify` job on push to `develop`/`main` and on pull requests. No GitLab, no deploy yet.
+- CI: GitHub Actions `verify` job on push to `develop`/`main` and on pull requests. No GitLab.
+- Deploy ([ADR-0002](docs/adr/0002-deploy-playground-at-dsa-path.md)): job `deploy` after `verify`; `develop` → https://stage.rohangautam.dev/dsa/, `main` → https://rohangautam.dev/dsa/. Every problem is public, `wip` included.
 - Branches: work on `develop`; `main` only through a pull request with green `verify`.
 
 ## Coding standards
