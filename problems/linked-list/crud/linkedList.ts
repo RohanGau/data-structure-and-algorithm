@@ -67,20 +67,24 @@ export class LinkedList<T> {
       return true;
     }
 
+    if (index === this.length) {
+      this.append(value);
+      return true;
+    }
+
     const newNode = new ListNode(value);
     let curr: ListNode<T> | null = this.head;
-    let prev: ListNode<T> | null = null;
 
     for (let i = 0; i < index - 1; i++) {
       if (!curr) return false;
-      prev = curr;
       curr = curr.next;
     }
 
-    if (!prev) return false;
+    if (!curr) return false;
 
-    newNode.next = curr;
-    prev.next = newNode;
+    newNode.next = curr.next;
+    curr.next = newNode;
+    this.length++;
 
     return true;
   }
@@ -141,14 +145,13 @@ export class LinkedList<T> {
   removeValue(value: T): boolean {
     if (!this.head) return false;
     if (this.head.value === value) return this.removeFirst();
-    if (!this.tail || this.tail.value === value) return this.removeLast();
 
-    let prev: ListNode<T> | null = null;
+    let prev: ListNode<T> = this.head;
     let curr: ListNode<T> | null = this.head.next;
 
     while (curr !== null) {
       if (curr.value === value) {
-        prev = curr.next;
+        prev.next = curr.next;
         if (curr === this.tail) {
           this.tail = prev;
         }
@@ -158,7 +161,7 @@ export class LinkedList<T> {
       prev = curr;
       curr = curr.next;
     }
-    return true;
+    return false;
   }
 
   private getNodeAt(index: number): ListNode<T> | null {
@@ -184,29 +187,23 @@ export class LinkedList<T> {
       curr = curr.next;
       index++;
     }
-    return index > this.size ? 'NOT FOUND' : index;
+    return curr === null ? 'NOT FOUND' : index;
   }
 
   // reverse the list in place O(n)
   reverse(): void {
     if (!this.head || !this.tail) return;
     if (this.head === this.tail) return;
-    if (this.size === 2) {
-      let value = this.head.value;
-      this.head.value = this.tail.value;
-      this.tail.value = value;
-    } else {
-      let curr: ListNode<T> | null = this.head;
-      this.tail = this.head;
-      let prev: ListNode<T> | null = null;
-      while (curr !== null) {
-        const next = curr.next;
-        curr.next = prev;
-        prev = curr;
-        curr = next;
-      }
-      this.head = prev;
+    let curr: ListNode<T> | null = this.head;
+    this.tail = this.head;
+    let prev: ListNode<T> | null = null;
+    while (curr !== null) {
+      const next: ListNode<T> | null = curr.next;
+      curr.next = prev;
+      prev = curr;
+      curr = next;
     }
+    this.head = prev;
   }
 
   // convert list to standard array - O(n)

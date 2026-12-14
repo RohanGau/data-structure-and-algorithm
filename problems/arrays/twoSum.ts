@@ -1,7 +1,15 @@
 /** Two Sum: return indices of the two numbers that add up to target. */
 export function twoSum(nums: number[], target: number): number[] {
-  // TODO: implement
-  console.log('how are you?');
+  const seen = new Map<number, number>();
+  for (let i = 0; i < nums.length; i++) {
+    const num = nums[i];
+    if (num === undefined) continue;
+    const matchIndex = seen.get(target - num);
+    if (matchIndex !== undefined) {
+      return [matchIndex, i];
+    }
+    seen.set(num, i);
+  }
   return [];
 }
 

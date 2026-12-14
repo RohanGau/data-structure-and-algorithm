@@ -1,4 +1,4 @@
-function productExceptSelf(nums: number[]): number[] {
+export function productExceptSelf(nums: number[]): number[] {
   // const ans = Array.from({ length: nums.length + 1 }, () => 0);
   // const ans = new Array(nums.length).fill(0);
   // let product = 1;
@@ -23,19 +23,19 @@ function productExceptSelf(nums: number[]): number[] {
   //     }
   // }
 
-  let n = nums.length;
-  const ans = new Array(n).fill(1);
+  const n = nums.length;
+  const ans: number[] = new Array<number>(n).fill(1);
 
   let prefix = 1;
   for (let i = 0; i < n; i++) {
     ans[i] = prefix;
-    prefix *= nums[i];
+    prefix *= nums[i] ?? 1;
   }
 
   let suffix = 1;
   for (let i = n - 1; i >= 0; i--) {
-    ans[i] *= suffix;
-    suffix *= nums[i];
+    ans[i] = (ans[i] ?? 1) * suffix;
+    suffix *= nums[i] ?? 1;
   }
 
   return ans;

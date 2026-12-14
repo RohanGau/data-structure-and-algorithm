@@ -66,20 +66,24 @@ export class LinkedList {
       return true;
     }
 
+    if (index === this.length) {
+      this.append(value);
+      return true;
+    }
+
     const newNode = new ListNode(value);
     let curr = this.head;
-    let prev = null;
 
     for (let i = 0; i < index - 1; i++) {
       if (!curr) return false;
-      prev = curr;
       curr = curr.next;
     }
 
-    if (!prev) return false;
+    if (!curr) return false;
 
-    newNode.next = curr;
-    prev.next = newNode;
+    newNode.next = curr.next;
+    curr.next = newNode;
+    this.length++;
 
     return true;
   }
@@ -140,14 +144,13 @@ export class LinkedList {
   removeValue(value) {
     if (!this.head) return false;
     if (this.head.value === value) return this.removeFirst();
-    if (!this.tail || this.tail.value === value) return this.removeLast();
 
-    let prev = null;
+    let prev = this.head;
     let curr = this.head.next;
 
     while (curr !== null) {
       if (curr.value === value) {
-        prev = curr.next;
+        prev.next = curr.next;
         if (curr === this.tail) {
           this.tail = prev;
         }
@@ -157,7 +160,7 @@ export class LinkedList {
       prev = curr;
       curr = curr.next;
     }
-    return true;
+    return false;
   }
 
   getNodeAt(index) {
@@ -183,29 +186,23 @@ export class LinkedList {
       curr = curr.next;
       index++;
     }
-    return index > this.size ? 'NOT FOUND' : index;
+    return curr === null ? 'NOT FOUND' : index;
   }
 
   // reverse the list in place O(n)
   reverse() {
     if (!this.head || !this.tail) return;
     if (this.head === this.tail) return;
-    if (this.size === 2) {
-      let value = this.head.value;
-      this.head.value = this.tail.value;
-      this.tail.value = value;
-    } else {
-      let curr = this.head;
-      this.tail = this.head;
-      let prev = null;
-      while (curr !== null) {
-        const next = curr.next;
-        curr.next = prev;
-        prev = curr;
-        curr = next;
-      }
-      this.head = prev;
+    let curr = this.head;
+    this.tail = this.head;
+    let prev = null;
+    while (curr !== null) {
+      const next = curr.next;
+      curr.next = prev;
+      prev = curr;
+      curr = next;
     }
+    this.head = prev;
   }
 
   // convert list to standard array - O(n)
