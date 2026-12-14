@@ -132,10 +132,29 @@ export default function fsPlugin() {
 
 const VIRTUAL = 'virtual:dsa-visualizers';
 
+// Same inline icon as playground/index.html, so no page asks the domain root for /favicon.ico.
+const FAVICON =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e7a3b'/%3E%3C/svg%3E";
+const escapeAttr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+/** Adds a meta description (from the page title) and an icon when a visualizer lacks them. */
+export function withHead(html) {
+  const tags = [];
+  if (!/<meta\s+name=["']description["']/i.test(html)) {
+    const title = /<title>([^<]*)<\/title>/i.exec(html)?.[1]?.trim() ?? 'DSA';
+    tags.push(
+      `<meta name="description" content="${escapeAttr(`${title}: step-by-step interactive walkthrough.`)}">`
+    );
+  }
+  if (!/<link\s[^>]*rel=["'](?:shortcut )?icon["']/i.test(html))
+    tags.push(`<link rel="icon" href="${FAVICON}">`);
+  return tags.length ? html.replace(/<\/title>/i, (m) => `${m}\n  ${tags.join('\n  ')}`) : html;
+}
+
 /**
  * For the deployed site: exposes the visualizer list as `virtual:dsa-visualizers` and copies
- * every visualizer page, unchanged, to `<outDir>/problems/<same path>` so its relative links
- * to sibling visualizers keep working.
+ * every visualizer page to `<outDir>/problems/<same path>` so its relative links
+ * to sibling visualizers keep working. `withHead` adds a description and icon if missing.
  */
 export function staticSite() {
   const problemsDir = path.resolve(process.cwd(), PROBLEMS_DIR);
@@ -151,7 +170,7 @@ export function staticSite() {
         this.emitFile({
           type: 'asset',
           fileName: `problems/${rel}`,
-          source: fs.readFileSync(path.join(problemsDir, rel), 'utf8'),
+          source: withHead(fs.readFileSync(path.join(problemsDir, rel), 'utf8')),
         });
     },
   };

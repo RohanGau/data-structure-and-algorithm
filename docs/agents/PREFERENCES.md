@@ -25,4 +25,5 @@ Answers to questions already asked. Agents: check here before asking; add a line
 - Public playground at `rohangautam.dev/dsa/` (stage `stage.rohangautam.dev/dsa/`), deployed by CI per branch like the lab ([ADR-0002](../adr/0002-deploy-playground-at-dsa-path.md)).
 - Visitors can edit and run; edits stay in their browser (localStorage). All problems are published, `wip` included.
 - Visualizers open from the playground header in a new tab; the HTML files are copied unchanged.
+- Web Vitals: `/dsa/` must meet Core Web Vitals; blocking Lighthouse budgets gate the deploy ([ADR-0003](../adr/0003-web-vitals-budgets.md)).
 - Cloudflare secrets: GitHub Environments `stage` and `production`. The user sets `CLOUDFLARE_API_TOKEN`; agents never handle it.

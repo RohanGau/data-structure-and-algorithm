@@ -22,9 +22,11 @@
     "verify": "pnpm check && pnpm typecheck && pnpm test && pnpm build",
     "prepare": "husky",
     "build": "vite build",
-    "preview": "vite build && wrangler dev --port 8788"
+    "preview": "vite build && wrangler dev --port 8788",
+    "vitals": "lhci autorun --config=./lighthouserc.cjs"
   },
   "devDependencies": {
+    "@lhci/cli": "0.17.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

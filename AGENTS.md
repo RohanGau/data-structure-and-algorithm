@@ -47,6 +47,7 @@ pnpm check           # prettier --check + tracker check + agent docs check
 pnpm build           # static playground + visualizers into dist/
 pnpm preview         # build, then serve dist at http://localhost:8788/dsa/ (wrangler dev)
 pnpm verify          # check + typecheck + test + build (what pre-push and CI run)
+pnpm vitals          # after build: Lighthouse Core Web Vitals budgets, playground + every visualizer (CI job)
 ```
 
 ## Quality gates ([ADR-0001](docs/adr/0001-tooling-and-solved-wip-gates.md))
@@ -55,6 +56,7 @@ pnpm verify          # check + typecheck + test + build (what pre-push and CI ru
 - Hooks: pre-commit = Prettier on staged files + tracker check; commit-msg = conventional commits; pre-push = `pnpm verify`.
 - CI: GitHub Actions `verify` job on push to `develop`/`main` and on pull requests. No GitLab.
 - Deploy ([ADR-0002](docs/adr/0002-deploy-playground-at-dsa-path.md)): job `deploy` after `verify`; `develop` → https://stage.rohangautam.dev/dsa/, `main` → https://rohangautam.dev/dsa/. Every problem is public, `wip` included.
+- Web Vitals ([ADR-0003](docs/adr/0003-web-vitals-budgets.md)): CI job `vitals` runs `pnpm vitals`; `deploy` needs it. Run it after changing what the playground or a visualizer loads.
 - Branches: work on `develop`; `main` only through a pull request with green `verify`.
 
 ## Coding standards

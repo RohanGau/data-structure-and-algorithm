@@ -34,10 +34,34 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  # docs/adr/0003: Lighthouse mobile, median of 3, Core Web Vitals budgets for the playground and
+  # every visualizer. Own job so it runs alongside `verify`; deploy waits for both.
+  vitals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm vitals
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitals-reports
+          path: reports/vitals
+          if-no-files-found: ignore
+
   # docs/adr/0002: develop deploys stage, main deploys production, only after `verify` passes.
   # Secrets live in the GitHub Environment, which only the matching branch can use.
   deploy:
-    needs: verify
+    needs: [verify, vitals]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
