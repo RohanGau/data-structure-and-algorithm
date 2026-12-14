@@ -1,0 +1,23 @@
+# Static-assets Worker for the playground at rohangautam.dev/dsa/ (docs/adr/0002).
+# `pnpm build` writes dist/ (playground at dist/index.html, visualizers at dist/problems/**).
+# base_path must match `base` in vite.config.js. Deploys run from CI only (develop: stage, main: prod).
+name = "dsa"
+compatibility_date = "2026-02-07"
+workers_dev = false
+# Two exact patterns, not `dsa*`, so a future `/dsa-notes` is not captured.
+routes = [
+  { pattern = "rohangautam.dev/dsa", zone_name = "rohangautam.dev" },
+  { pattern = "rohangautam.dev/dsa/*", zone_name = "rohangautam.dev" },
+]
+
+[assets]
+directory = "./dist"
+base_path = "/dsa"
+
+[env.stage]
+name = "dsa-stage"
+workers_dev = false
+routes = [
+  { pattern = "stage.rohangautam.dev/dsa", zone_name = "rohangautam.dev" },
+  { pattern = "stage.rohangautam.dev/dsa/*", zone_name = "rohangautam.dev" },
+]

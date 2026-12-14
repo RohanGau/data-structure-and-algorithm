@@ -20,6 +20,9 @@ Answers to questions already asked. Agents: check here before asking; add a line
 - Branches: `develop` is the working branch; `main` only via pull request with green `verify`. `develop` blocks force-push and deletion.
 - Commits: conventional commits. Agents commit or push only when asked.
 
-## Later
+## Deploy
 
-- Deploy target when wanted: `rohangautam.dev/dsa/` (path on the main domain, like the labs at `/lab/<app>/`). Not set up yet; the playground needs a static mode first.
+- Public playground at `rohangautam.dev/dsa/` (stage `stage.rohangautam.dev/dsa/`), deployed by CI per branch like the lab ([ADR-0002](../adr/0002-deploy-playground-at-dsa-path.md)).
+- Visitors can edit and run; edits stay in their browser (localStorage). All problems are published, `wip` included.
+- Visualizers open from the playground header in a new tab; the HTML files are copied unchanged.
+- Cloudflare secrets: GitHub Environments `stage` and `production`. The user sets `CLOUDFLARE_API_TOKEN`; agents never handle it.

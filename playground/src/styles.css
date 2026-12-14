@@ -53,6 +53,19 @@ button.run {
   background: #0e7a3b;
   border-color: #0e7a3b;
 }
+a.visualizer {
+  color: #eee;
+  background: #264f78;
+  border: 1px solid #264f78;
+  padding: 6px 10px;
+  border-radius: 4px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+a.visualizer:hover,
+a.visualizer:focus-visible {
+  border-color: #9cdcfe;
+}
 .body {
   flex: 1;
   display: grid;

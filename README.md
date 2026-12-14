@@ -28,7 +28,7 @@ Node 24 (`.nvmrc`) and pnpm 10 (`corepack enable`), then `pnpm install`. Install
 Each problem folder has a status in [docs/TRACKER.md](docs/TRACKER.md): `solved` or `wip` ([ADR-0001](docs/adr/0001-tooling-and-solved-wip-gates.md)).
 
 - `pnpm test` / `pnpm typecheck` – playground + `solved` problems must pass; `wip` tests run as a report only.
-- `pnpm verify` – Prettier check, TRACKER check, typecheck, tests. Runs on `git push` and in GitHub Actions.
+- `pnpm verify` – Prettier check, TRACKER check, typecheck, tests, build. Runs on `git push` and in GitHub Actions; pushes to `develop`/`main` then deploy stage/production.
 - On commit: Prettier formats staged files; commit messages follow conventional commits (`feat(arrays): two sum`).
 - Finished a problem? Set its row to `solved`.
 
@@ -45,8 +45,11 @@ Node runs `.ts` directly by stripping types (no build step). Rules: import sibli
 
 `pnpm play` → http://localhost:5173/playground/
 
+Public copy: https://rohangautam.dev/dsa/ (stage: https://stage.rohangautam.dev/dsa/). It runs the same files; edits are saved in your browser only. `pnpm preview` serves the production build at http://localhost:8788/dsa/. See [ADR-0002](docs/adr/0002-deploy-playground-at-dsa-path.md).
+
 - **Sidebar**: every topic folder under `problems/` and its `.js`/`.ts` files (test files dimmed). It updates live: add, delete or edit files/folders from your own editor or the terminal and the sidebar follows (unsaved edits in the playground are never overwritten). **+ New problem** creates `<topic>/<name>.ts|js` plus a `.test` stub, creating the topic folder if needed. The folder name `problems` is set once, as `PROBLEMS_DIR` in `playground/fsPlugin.js`.
-- **Editor**: Monaco with autocomplete and live TypeScript errors. Edits are saved to disk with **Cmd/Ctrl+S** (● marks unsaved files).
+- **Editor**: Monaco with autocomplete and live TypeScript errors. Edits are saved with **Cmd/Ctrl+S** (● marks unsaved files): to disk under `pnpm play`, to localStorage on the public site.
+- **◐ Visualizer links** in the header open the HTML visualizers in the open file's folder, in a new tab.
 - **▶ Run** (Cmd/Ctrl+Enter): bundles the file with esbuild-wasm and runs it in a Web Worker; `console.log` goes to the Output panel.
 - **✓ Run tests** (Cmd/Ctrl+Shift+Enter): runs the sibling `*.test.*` file. It supports `describe`, `it`/`test`, `it.each`, `it.todo/skip`, and common `expect` matchers (`toBe`, `toEqual`, `toStrictEqual`, `toThrow`, `.not`, ...). Same test files also run under Vitest.
 - Runs are killed after 3s, so `while (true) {}` can't freeze the tab.

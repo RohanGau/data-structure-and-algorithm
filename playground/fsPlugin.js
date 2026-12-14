@@ -1,22 +1,21 @@
-// Dev-only file API so the playground can list / read / save / create problem files.
+// Dev server: file API so the playground can list / read / save / create problem files.
+// Build: `staticSite()` publishes the visualizer pages next to the bundled playground.
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  FILE_RE,
+  FOLDER_RE,
+  MAX_DEPTH,
+  VISUALIZER_RE,
+  createError,
+  problemPaths,
+  templates,
+} from './rules.ts';
 
 // Every topic folder (arrays/, linked-list/, ...) lives inside this one directory.
 // The playground discovers its contents dynamically, so there is no list to maintain.
 export const PROBLEMS_DIR = 'problems';
 let ROOT = path.resolve(process.cwd(), PROBLEMS_DIR);
-const RESERVED = new Set(
-  'break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static await async of'.split(
-    ' '
-  )
-);
-const SEG = '[A-Za-z0-9][\\w-]*';
-const FILE_RE = new RegExp(`^(${SEG}/)+[\\w.-]+\\.(js|ts)$`);
-// A folder is one or more segments, so nested topics like linked-list/crud work.
-const FOLDER_RE = new RegExp(`^${SEG}(/${SEG})*$`);
-const MAX_DEPTH = 6;
-const NAME_RE = /^[A-Za-z][A-Za-z0-9_]*$/;
 
 const safePath = (rel) => {
   if (typeof rel !== 'string' || !FILE_RE.test(rel) || rel.includes('..')) return null;
@@ -29,6 +28,7 @@ function list() {
   fs.mkdirSync(ROOT, { recursive: true });
   const folders = [];
   const files = [];
+  const visualizers = [];
   const walk = (rel, depth) => {
     for (const d of fs.readdirSync(path.join(ROOT, rel), { withFileTypes: true })) {
       const child = rel ? `${rel}/${d.name}` : d.name;
@@ -37,25 +37,14 @@ function list() {
         walk(child, depth + 1);
       } else if (d.isFile() && rel && FILE_RE.test(child)) {
         files.push(child);
+      } else if (d.isFile() && rel && VISUALIZER_RE.test(child)) {
+        visualizers.push(child);
       }
     }
   };
   walk('', 0);
-  return { folders: folders.sort(), files: files.sort() };
+  return { folders: folders.sort(), files: files.sort(), visualizers: visualizers.sort() };
 }
-
-const templates = (name, lang) => {
-  const ts = lang === 'ts';
-  const impl = ts
-    ? `export function ${name}(/* params */): unknown {\n  // TODO: implement\n  return undefined;\n}\n`
-    : `export function ${name}(/* params */) {\n  // TODO: implement\n  return undefined;\n}\n`;
-  const test =
-    `import { describe, it, expect } from 'vitest';\n` +
-    `import { ${name} } from './${name}.${lang}';\n\n` +
-    `describe('${name}', () => {\n  it.todo('add test cases');\n\n` +
-    `  // it('example', () => {\n  //   expect(${name}()).toEqual(undefined);\n  // });\n});\n`;
-  return { impl, test };
-};
 
 const readBody = (req) =>
   new Promise((resolve, reject) => {
@@ -121,24 +110,12 @@ export default function fsPlugin() {
           }
           if (req.method === 'POST' && url.pathname === '/create') {
             const { folder, name, lang } = await readBody(req);
-            if (!FOLDER_RE.test(folder ?? '')) return send(400, { error: 'bad folder name' });
-            if (!NAME_RE.test(name ?? '') || RESERVED.has(name))
-              return send(400, { error: 'bad problem name (use camelCase letters/digits)' });
-            if (lang !== 'ts' && lang !== 'js')
-              return send(400, { error: 'lang must be ts or js' });
-            const dir = path.join(ROOT, folder);
-            const implRel = `${folder}/${name}.${lang}`;
-            const testRel = `${folder}/${name}.test.${lang}`;
-            const other = lang === 'ts' ? 'js' : 'ts';
-            const taken = [
-              implRel,
-              testRel,
-              `${folder}/${name}.${other}`,
-              `${folder}/${name}.test.${other}`,
-            ];
+            const error = createError(folder, name, lang);
+            if (error) return send(400, { error });
+            const { impl: implRel, test: testRel, taken } = problemPaths(folder, name, lang);
             if (taken.some((p) => fs.existsSync(path.join(ROOT, p))))
               return send(409, { error: 'a file for this problem already exists' });
-            fs.mkdirSync(dir, { recursive: true });
+            fs.mkdirSync(path.join(ROOT, folder), { recursive: true });
             const t = templates(name, lang);
             fs.writeFileSync(path.join(ROOT, implRel), t.impl);
             fs.writeFileSync(path.join(ROOT, testRel), t.test);
@@ -149,6 +126,33 @@ export default function fsPlugin() {
           send(500, { error: String(e) });
         }
       });
+    },
+  };
+}
+
+const VIRTUAL = 'virtual:dsa-visualizers';
+
+/**
+ * For the deployed site: exposes the visualizer list as `virtual:dsa-visualizers` and copies
+ * every visualizer page, unchanged, to `<outDir>/problems/<same path>` so its relative links
+ * to sibling visualizers keep working.
+ */
+export function staticSite() {
+  const problemsDir = path.resolve(process.cwd(), PROBLEMS_DIR);
+  return {
+    name: 'dsa-static-site',
+    resolveId: (id) => (id === VIRTUAL ? `\0${VIRTUAL}` : null),
+    load(id) {
+      if (id !== `\0${VIRTUAL}`) return null;
+      return `export default ${JSON.stringify(list().visualizers)};`;
+    },
+    generateBundle() {
+      for (const rel of list().visualizers)
+        this.emitFile({
+          type: 'asset',
+          fileName: `problems/${rel}`,
+          source: fs.readFileSync(path.join(problemsDir, rel), 'utf8'),
+        });
     },
   };
 }

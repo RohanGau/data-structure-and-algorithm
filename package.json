@@ -19,8 +19,10 @@
     "test:all": "vitest run",
     "format": "prettier --write .",
     "check": "prettier --check . && node scripts/gate.mjs check && node scripts/check-agents.mjs",
-    "verify": "pnpm check && pnpm typecheck && pnpm test",
-    "prepare": "husky"
+    "verify": "pnpm check && pnpm typecheck && pnpm test && pnpm build",
+    "prepare": "husky",
+    "build": "vite build",
+    "preview": "vite build && wrangler dev --port 8788"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
@@ -32,7 +34,8 @@
     "prettier": "^3.10.3",
     "typescript": "^5.9.3",
     "vite": "^8.4.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",

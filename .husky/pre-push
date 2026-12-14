@@ -1,3 +1,2 @@
-pnpm check
-pnpm typecheck
-pnpm test
+# Same steps as the CI verify job.
+pnpm verify
