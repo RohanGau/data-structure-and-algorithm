@@ -58,13 +58,14 @@ Input: `10 -> 20 -> 30 -> 20 -> 10 -> null`
 - **Time Complexity: `O(n)`** — Two linear passes (`n` pushes + up to `n` pops).
 - **Space Complexity: `O(n)`** — Stack holds `n` values.
 - **Optimization interviewers sometimes ask:**
-  - *Can we cut comparisons and stack size in half?* Yes: run slow/fast pointers to find the midpoint, push only the **first half** onto the stack, then compare against the **second half** (still `O(n)` space, `n/2` items).
-  - *How does this compare to Array + Two Pointers?* Both are `O(n)` time and `O(n)` space and non-mutating. Array + Two Pointers only compares `n/2` pairs after copying, whereas Stack compares all `n` (unless combined with slow/fast).
-  - *How to achieve `O(1)` space?* Reverse the second half in-place — see [`second-half-approach.md`](../second-half/second-half-approach.md).
+  - _Can we cut comparisons and stack size in half?_ Yes: run slow/fast pointers to find the midpoint, push only the **first half** onto the stack, then compare against the **second half** (still `O(n)` space, `n/2` items).
+  - _How does this compare to Array + Two Pointers?_ Both are `O(n)` time and `O(n)` space and non-mutating. Array + Two Pointers only compares `n/2` pairs after copying, whereas Stack compares all `n` (unless combined with slow/fast).
+  - _How to achieve `O(1)` space?_ Reverse the second half in-place — see [`second-half-approach.md`](../second-half/second-half-approach.md).
 
 ---
 
 > **Explore the other palindrome approaches:**
+>
 > - Visualizer: [`stack-visualizer.html`](./stack-visualizer.html)
 > - Array + Two Pointers (`O(n)` space): [`array-two-pointer-approach.md`](../array-two-pointer/array-two-pointer-approach.md)
 > - Recursion (`O(n)` call stack): [`recursion-approach.md`](../recursion/recursion-approach.md)

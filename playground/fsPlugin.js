@@ -6,7 +6,11 @@ import path from 'node:path';
 // The playground discovers its contents dynamically, so there is no list to maintain.
 export const PROBLEMS_DIR = 'problems';
 let ROOT = path.resolve(process.cwd(), PROBLEMS_DIR);
-const RESERVED = new Set('break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static await async of'.split(' '));
+const RESERVED = new Set(
+  'break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static await async of'.split(
+    ' '
+  )
+);
 const SEG = '[A-Za-z0-9][\\w-]*';
 const FILE_RE = new RegExp(`^(${SEG}/)+[\\w.-]+\\.(js|ts)$`);
 // A folder is one or more segments, so nested topics like linked-list/crud work.
@@ -58,7 +62,11 @@ const readBody = (req) =>
     let data = '';
     req.on('data', (c) => (data += c));
     req.on('end', () => {
-      try { resolve(JSON.parse(data || '{}')); } catch (e) { reject(e); }
+      try {
+        resolve(JSON.parse(data || '{}'));
+      } catch (e) {
+        reject(e);
+      }
     });
   });
 
@@ -74,7 +82,11 @@ export default function fsPlugin() {
       server.watcher.on('all', (event, file) => {
         const rel = path.relative(ROOT, file);
         if (rel.startsWith('..') || path.isAbsolute(rel)) return;
-        server.ws.send({ type: 'custom', event: 'dsa:fs', data: { event, path: rel.split(path.sep).join('/') } });
+        server.ws.send({
+          type: 'custom',
+          event: 'dsa:fs',
+          data: { event, path: rel.split(path.sep).join('/') },
+        });
       });
       server.middlewares.use('/__fs', async (req, res) => {
         const url = new URL(req.url, 'http://x');
@@ -102,21 +114,30 @@ export default function fsPlugin() {
             const { path: rel, content } = await readBody(req);
             const abs = safePath(rel);
             if (!abs || typeof content !== 'string') return send(400, { error: 'bad path' });
-            if (!fs.existsSync(path.dirname(abs))) return send(404, { error: 'topic folder not found' });
+            if (!fs.existsSync(path.dirname(abs)))
+              return send(404, { error: 'topic folder not found' });
             fs.writeFileSync(abs, content);
             return send(200, { ok: true });
           }
           if (req.method === 'POST' && url.pathname === '/create') {
             const { folder, name, lang } = await readBody(req);
             if (!FOLDER_RE.test(folder ?? '')) return send(400, { error: 'bad folder name' });
-            if (!NAME_RE.test(name ?? '') || RESERVED.has(name)) return send(400, { error: 'bad problem name (use camelCase letters/digits)' });
-            if (lang !== 'ts' && lang !== 'js') return send(400, { error: 'lang must be ts or js' });
+            if (!NAME_RE.test(name ?? '') || RESERVED.has(name))
+              return send(400, { error: 'bad problem name (use camelCase letters/digits)' });
+            if (lang !== 'ts' && lang !== 'js')
+              return send(400, { error: 'lang must be ts or js' });
             const dir = path.join(ROOT, folder);
             const implRel = `${folder}/${name}.${lang}`;
             const testRel = `${folder}/${name}.test.${lang}`;
             const other = lang === 'ts' ? 'js' : 'ts';
-            const taken = [implRel, testRel, `${folder}/${name}.${other}`, `${folder}/${name}.test.${other}`];
-            if (taken.some((p) => fs.existsSync(path.join(ROOT, p)))) return send(409, { error: 'a file for this problem already exists' });
+            const taken = [
+              implRel,
+              testRel,
+              `${folder}/${name}.${other}`,
+              `${folder}/${name}.test.${other}`,
+            ];
+            if (taken.some((p) => fs.existsSync(path.join(ROOT, p))))
+              return send(409, { error: 'a file for this problem already exists' });
             fs.mkdirSync(dir, { recursive: true });
             const t = templates(name, lang);
             fs.writeFileSync(path.join(ROOT, implRel), t.impl);

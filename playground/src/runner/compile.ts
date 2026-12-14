@@ -25,8 +25,12 @@ export async function bundle(entry: string, files: Record<string, string>): Prom
     if (errors?.length) {
       throw new Error(
         errors
-          .map((m) => (m.location ? `${m.location.file}:${m.location.line}:${m.location.column + 1} ${m.text}` : m.text))
-          .join('\n'),
+          .map((m) =>
+            m.location
+              ? `${m.location.file}:${m.location.line}:${m.location.column + 1} ${m.text}`
+              : m.text
+          )
+          .join('\n')
       );
     }
     throw e;

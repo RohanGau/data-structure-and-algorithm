@@ -28,13 +28,13 @@ Asking these before coding is what a senior candidate does:
 
 ## 3. Three Approaches (Know All Three, Implement the Best One)
 
-| Approach | Time | Space | When to pick it |
-|---|---|---|---|
-| **Sort the map entries by count** | O(n log n) | O(n) | Quickest to write. Fine as a first pass or if the interviewer accepts it. |
-| **Min-heap of size `k`** | O(n log k) | O(n) map + O(k) heap | `k` is much smaller than the distinct count, or the data is a stream. |
-| **Bucket sort (the one visualized)** | **O(n)** | O(n) | The "follow-up" answer: better than O(n log n). |
+| Approach                             | Time       | Space                | When to pick it                                                           |
+| ------------------------------------ | ---------- | -------------------- | ------------------------------------------------------------------------- |
+| **Sort the map entries by count**    | O(n log n) | O(n)                 | Quickest to write. Fine as a first pass or if the interviewer accepts it. |
+| **Min-heap of size `k`**             | O(n log k) | O(n) map + O(k) heap | `k` is much smaller than the distinct count, or the data is a stream.     |
+| **Bucket sort (the one visualized)** | **O(n)**   | O(n)                 | The "follow-up" answer: better than O(n log n).                           |
 
-The problem's follow-up says: *"Your algorithm's time complexity must be better than O(n log n)."* Both the heap and the bucket sort satisfy that. Bucket sort is strictly better in the worst case, and the heap is simpler to extend to streaming data.
+The problem's follow-up says: _"Your algorithm's time complexity must be better than O(n log n)."_ Both the heap and the bucket sort satisfy that. Bucket sort is strictly better in the worst case, and the heap is simpler to extend to streaming data.
 
 ---
 
@@ -67,15 +67,18 @@ export function topKFrequent(nums: number[], k: number): number[] {
 ```
 
 ### Step 1: Count with a `Map`
+
 - `freq.get(num) ?? 0` handles the "first time seen" case: `get` returns `undefined`, so `??` falls back to `0`. Prefer `??` over `||` because it only reacts to `null`/`undefined` and says what you mean.
 - A `Map<number, number>` is better than a plain object: keys stay numbers (an object would stringify `-2` to `"-2"`), and there are no prototype-key surprises.
 
 ### Step 2: Why `nums.length + 1` buckets?
+
 - The largest possible frequency is `n` (every element identical). Frequencies run `1..n`, so index `n` must exist, which means length `n + 1`. Bucket `0` is never used.
 - `Array.from({ length }, () => [])` gives **separate** arrays. `new Array(n + 1).fill([])` is a classic bug: every slot would share one array.
 - `buckets[count]!` is needed under `noUncheckedIndexedAccess` (your `tsconfig.json` has it on). It's safe because `count <= n`.
 
 ### Step 3: Why scan from the top and stop early?
+
 - The values with the highest frequency sit in the highest buckets, so the first `k` values we meet are the answer.
 - The `f > 0 && result.length < k` guard plus the `return` inside the inner loop means we never touch lower buckets once we have `k` values.
 
@@ -87,30 +90,30 @@ Input: `nums = [1, 1, 1, 2, 2, 3]`, `k = 2` (`n = 6`)
 
 **Phase 1: count**
 
-| Element | `freq` after |
-|---|---|
-| 1 | `{1: 1}` |
-| 1 | `{1: 2}` |
-| 1 | `{1: 3}` |
-| 2 | `{1: 3, 2: 1}` |
-| 2 | `{1: 3, 2: 2}` |
-| 3 | `{1: 3, 2: 2, 3: 1}` |
+| Element | `freq` after         |
+| ------- | -------------------- |
+| 1       | `{1: 1}`             |
+| 1       | `{1: 2}`             |
+| 1       | `{1: 3}`             |
+| 2       | `{1: 3, 2: 1}`       |
+| 2       | `{1: 3, 2: 2}`       |
+| 3       | `{1: 3, 2: 2, 3: 1}` |
 
 **Phase 2: bucket** (7 buckets, index 0 to 6)
 
-| Index | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
-|---|---|---|---|---|---|---|---|
-| Values | | `[3]` | `[2]` | `[1]` | | | |
+| Index  | 0   | 1     | 2     | 3     | 4   | 5   | 6   |
+| ------ | --- | ----- | ----- | ----- | --- | --- | --- |
+| Values |     | `[3]` | `[2]` | `[1]` |     |     |     |
 
 **Phase 3: collect** (`f` goes 6 down to 1)
 
-| `f` | `buckets[f]` | Action | `result` |
-|---|---|---|---|
-| 6 | `[]` | skip | `[]` |
-| 5 | `[]` | skip | `[]` |
-| 4 | `[]` | skip | `[]` |
-| 3 | `[1]` | push 1 | `[1]` |
-| 2 | `[2]` | push 2, `length === k`, **return** | `[1, 2]` |
+| `f` | `buckets[f]` | Action                             | `result` |
+| --- | ------------ | ---------------------------------- | -------- |
+| 6   | `[]`         | skip                               | `[]`     |
+| 5   | `[]`         | skip                               | `[]`     |
+| 4   | `[]`         | skip                               | `[]`     |
+| 3   | `[1]`        | push 1                             | `[1]`    |
+| 2   | `[2]`        | push 2, `length === k`, **return** | `[1, 2]` |
 
 Result: `[1, 2]`. Bucket 1 (`[3]`) is never visited.
 
@@ -129,32 +132,32 @@ Result: `[1, 2]`. Bucket 1 (`[3]`) is never visited.
 
 Every case below is in [`index.test.ts`](./index.test.ts) and has a matching preset in the visualizer. The tests sort the output before comparing, because the order is unspecified.
 
-| Group | Case | `nums`, `k` | Expected | What it catches |
-|---|---|---|---|---|
-| Examples | Statement example 1 | `[1,1,1,2,2,3]`, 2 | `[1,2]` | The baseline |
-| Examples | Statement example 2 | `[1]`, 1 | `[1]` | Smallest valid input |
-| Typical | `k = 1` | `[4,4,4,6,6,7]`, 1 | `[4]` | Returns exactly one value |
-| Typical | Winner at the end | `[7,8,8,9,9,9]`, 2 | `[8,9]` | Not relying on first-seen order |
-| Typical | Interleaved duplicates | `[3,1,3,2,1,3]`, 2 | `[1,3]` | Counting non-adjacent duplicates |
-| Typical | Large frequency gap | `[1,1,1,1,2,2,3]`, 2 | `[1,2]` | Empty buckets between hits |
-| Typical | Three frequency levels | `[5,5,5,6,6,7,8,8,8,8]`, 2 | `[5,8]` | Picks by rank, not by value |
-| Edge | All elements the same | `[5,5,5,5]`, 1 | `[5]` | Frequency equal to `n` (top bucket index) |
-| Edge | `k` = distinct (all unique) | `[3,1,2]`, 3 | `[1,2,3]` | Everything in bucket 1, all returned |
-| Edge | `k` = distinct (mixed) | `[1,1,1,1,2,2,3]`, 3 | `[1,2,3]` | Scanning all the way to bucket 1 |
-| Edge | Two elements | `[1,2]`, 2 | `[1,2]` | Tiny `n` |
-| Edge | Negatives | `[-1,-1,-2,-2,-2,3]`, 2 | `[-2,-1]` | Negative keys (breaks array-indexed counting) |
-| Edge | Zero | `[0,0,0,1,1,2]`, 2 | `[0,1]` | `0` is falsy: breaks `if (freq[num])`-style checks |
-| Edge | Mixed signs | `[-5,0,0,5,5,5,-5,-5,-5]`, 2 | `[-5,5]` | Negative, zero and positive together |
-| Edge | Bounds | `[10000,10000,-10000,-10000,-10000,0]`, 2 | `[-10000,10000]` | The `±10^4` limits |
-| Ties | Tie among the top-k | `[1,2,3,3,4,4]`, 2 | `[3,4]` | Two values sharing one bucket, both needed |
-| Ties | Tie below the cutoff | `[9,9,9,1,2,3]`, 1 | `[9]` | Lower tied values must not leak in |
-| Properties | Exactly `k` elements | `k = 1..4` on one array | length equals `k` | Over- or under-returning |
-| Properties | No duplicates in output | | `Set` size equals length | Pushing a value twice |
-| Properties | Values come from the input | | all present in `nums` | Index/value mix-ups (returning counts) |
-| Properties | Input not mutated | | array unchanged | In-place sort of `nums` |
-| Properties | Deterministic | | same set both runs | Accidental randomness |
-| Properties | Growing prefix | `k = 1..4` | `{8}`, `{2,8}`, `{2,5,8}`, `{1,2,5,8}` | The ranking is consistent across `k` |
-| Performance | ~97k elements, shuffled | values `0..440`, value `v` appears `v+1` times, `k = 5` | `[436..440]` | O(n²) solutions (under 1 s budget) |
+| Group       | Case                        | `nums`, `k`                                             | Expected                               | What it catches                                    |
+| ----------- | --------------------------- | ------------------------------------------------------- | -------------------------------------- | -------------------------------------------------- |
+| Examples    | Statement example 1         | `[1,1,1,2,2,3]`, 2                                      | `[1,2]`                                | The baseline                                       |
+| Examples    | Statement example 2         | `[1]`, 1                                                | `[1]`                                  | Smallest valid input                               |
+| Typical     | `k = 1`                     | `[4,4,4,6,6,7]`, 1                                      | `[4]`                                  | Returns exactly one value                          |
+| Typical     | Winner at the end           | `[7,8,8,9,9,9]`, 2                                      | `[8,9]`                                | Not relying on first-seen order                    |
+| Typical     | Interleaved duplicates      | `[3,1,3,2,1,3]`, 2                                      | `[1,3]`                                | Counting non-adjacent duplicates                   |
+| Typical     | Large frequency gap         | `[1,1,1,1,2,2,3]`, 2                                    | `[1,2]`                                | Empty buckets between hits                         |
+| Typical     | Three frequency levels      | `[5,5,5,6,6,7,8,8,8,8]`, 2                              | `[5,8]`                                | Picks by rank, not by value                        |
+| Edge        | All elements the same       | `[5,5,5,5]`, 1                                          | `[5]`                                  | Frequency equal to `n` (top bucket index)          |
+| Edge        | `k` = distinct (all unique) | `[3,1,2]`, 3                                            | `[1,2,3]`                              | Everything in bucket 1, all returned               |
+| Edge        | `k` = distinct (mixed)      | `[1,1,1,1,2,2,3]`, 3                                    | `[1,2,3]`                              | Scanning all the way to bucket 1                   |
+| Edge        | Two elements                | `[1,2]`, 2                                              | `[1,2]`                                | Tiny `n`                                           |
+| Edge        | Negatives                   | `[-1,-1,-2,-2,-2,3]`, 2                                 | `[-2,-1]`                              | Negative keys (breaks array-indexed counting)      |
+| Edge        | Zero                        | `[0,0,0,1,1,2]`, 2                                      | `[0,1]`                                | `0` is falsy: breaks `if (freq[num])`-style checks |
+| Edge        | Mixed signs                 | `[-5,0,0,5,5,5,-5,-5,-5]`, 2                            | `[-5,5]`                               | Negative, zero and positive together               |
+| Edge        | Bounds                      | `[10000,10000,-10000,-10000,-10000,0]`, 2               | `[-10000,10000]`                       | The `±10^4` limits                                 |
+| Ties        | Tie among the top-k         | `[1,2,3,3,4,4]`, 2                                      | `[3,4]`                                | Two values sharing one bucket, both needed         |
+| Ties        | Tie below the cutoff        | `[9,9,9,1,2,3]`, 1                                      | `[9]`                                  | Lower tied values must not leak in                 |
+| Properties  | Exactly `k` elements        | `k = 1..4` on one array                                 | length equals `k`                      | Over- or under-returning                           |
+| Properties  | No duplicates in output     |                                                         | `Set` size equals length               | Pushing a value twice                              |
+| Properties  | Values come from the input  |                                                         | all present in `nums`                  | Index/value mix-ups (returning counts)             |
+| Properties  | Input not mutated           |                                                         | array unchanged                        | In-place sort of `nums`                            |
+| Properties  | Deterministic               |                                                         | same set both runs                     | Accidental randomness                              |
+| Properties  | Growing prefix              | `k = 1..4`                                              | `{8}`, `{2,8}`, `{2,5,8}`, `{1,2,5,8}` | The ranking is consistent across `k`               |
+| Performance | ~97k elements, shuffled     | values `0..440`, value `v` appears `v+1` times, `k = 5` | `[436..440]`                           | O(n²) solutions (under 1 s budget)                 |
 
 Run just this file with `npx vitest run problems/arrays/top-k-element`.
 
@@ -185,10 +188,10 @@ Run just this file with `npx vitest run problems/arrays/top-k-element`.
 5. **Can you do it without extra space beyond the map?**
    - Not meaningfully. `O(d)` for the map is required to count, and buckets reuse the same order of space.
 6. **What related problems build on this?**
-   - *Top K Frequent Words* (tie-break lexicographically, heap comparator matters)
-   - *K Closest Points to Origin* (same heap pattern, different key)
-   - *Kth Largest Element in an Array* (quickselect or heap)
-   - *Sort Characters by Frequency* (same buckets, over characters)
+   - _Top K Frequent Words_ (tie-break lexicographically, heap comparator matters)
+   - _K Closest Points to Origin_ (same heap pattern, different key)
+   - _Kth Largest Element in an Array_ (quickselect or heap)
+   - _Sort Characters by Frequency_ (same buckets, over characters)
 
 ---
 

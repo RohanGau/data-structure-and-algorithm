@@ -2,7 +2,13 @@ import HARNESS from './harness.js?raw';
 
 export type RunMessage =
   | { type: 'console'; level: 'log' | 'info' | 'warn' | 'error' | 'debug'; text: string }
-  | { type: 'test'; name: string; status: 'pass' | 'fail' | 'skipped' | 'todo'; error?: string; ms?: number }
+  | {
+      type: 'test';
+      name: string;
+      status: 'pass' | 'fail' | 'skipped' | 'todo';
+      error?: string;
+      ms?: number;
+    }
   | { type: 'error'; text: string }
   | { type: 'done' };
 
@@ -10,7 +16,7 @@ export type RunMessage =
 export function runBundle(
   code: string,
   onMessage: (m: Exclude<RunMessage, { type: 'done' }>) => void,
-  timeoutMs = 3000,
+  timeoutMs = 3000
 ): Promise<'done' | 'timeout'> {
   const source = `${HARNESS}\ntry {\n${code}\n} catch (e) { __dsa.fail(e); }\n__dsa.finish();`;
   const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));

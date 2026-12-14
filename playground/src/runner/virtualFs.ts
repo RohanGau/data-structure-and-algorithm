@@ -18,7 +18,11 @@ export const normalize = (p: string): string => {
 };
 const dirname = (p: string) => p.split('/').slice(0, -1).join('/');
 
-export function resolveRelative(importer: string, spec: string, files: Record<string, string>): string | null {
+export function resolveRelative(
+  importer: string,
+  spec: string,
+  files: Record<string, string>
+): string | null {
   const base = normalize(`${dirname(importer)}/${spec}`);
   const candidates = [base, `${base}.ts`, `${base}.js`];
   if (base.endsWith('.js')) candidates.push(base.replace(/\.js$/, '.ts'));
@@ -35,11 +39,22 @@ export function makeVirtualFsPlugin(files: Record<string, string>): Plugin {
         if (args.path.startsWith('.')) {
           const hit = resolveRelative(args.importer, args.path, files);
           if (hit) return { path: hit, namespace: 'fs' };
-          return { errors: [{ text: `Cannot find "${args.path}" imported from ${args.importer}` }] };
+          return {
+            errors: [{ text: `Cannot find "${args.path}" imported from ${args.importer}` }],
+          };
         }
-        return { errors: [{ text: `Cannot import "${args.path}": only relative files and "vitest" are supported` }] };
+        return {
+          errors: [
+            {
+              text: `Cannot import "${args.path}": only relative files and "vitest" are supported`,
+            },
+          ],
+        };
       });
-      build.onLoad({ filter: /.*/, namespace: 'shim' }, () => ({ contents: VITEST_SHIM, loader: 'js' }));
+      build.onLoad({ filter: /.*/, namespace: 'shim' }, () => ({
+        contents: VITEST_SHIM,
+        loader: 'js',
+      }));
       build.onLoad({ filter: /.*/, namespace: 'fs' }, (args) => ({
         contents: files[args.path] ?? '',
         loader: args.path.endsWith('.ts') ? 'ts' : 'js',

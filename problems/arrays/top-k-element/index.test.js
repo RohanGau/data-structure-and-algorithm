@@ -31,12 +31,22 @@ describe('topKFrequent', () => {
     it.each([
       ['every element is the same, k = 1', [5, 5, 5, 5], 1, [5]],
       ['k equals the number of distinct values (all unique)', [3, 1, 2], 3, [1, 2, 3]],
-      ['k equals the number of distinct values (mixed counts)', [1, 1, 1, 1, 2, 2, 3], 3, [1, 2, 3]],
+      [
+        'k equals the number of distinct values (mixed counts)',
+        [1, 1, 1, 1, 2, 2, 3],
+        3,
+        [1, 2, 3],
+      ],
       ['two elements, k = 2', [1, 2], 2, [1, 2]],
       ['negative numbers', [-1, -1, -2, -2, -2, 3], 2, [-2, -1]],
       ['zero is treated as a normal value', [0, 0, 0, 1, 1, 2], 2, [0, 1]],
       ['mix of negative, zero and positive', [-5, 0, 0, 5, 5, 5, -5, -5, -5], 2, [-5, 5]],
-      ['values at the problem bounds (±10^4)', [10000, 10000, -10000, -10000, -10000, 0], 2, [-10000, 10000]],
+      [
+        'values at the problem bounds (±10^4)',
+        [10000, 10000, -10000, -10000, -10000, 0],
+        2,
+        [-10000, 10000],
+      ],
     ])('%s', (_name, nums, k, expected) => {
       expect(sorted(topKFrequent(nums, k))).toEqual(expected);
     });

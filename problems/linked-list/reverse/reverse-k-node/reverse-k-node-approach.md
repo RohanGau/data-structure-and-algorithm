@@ -13,60 +13,68 @@ This note maps directly to `reverseKNode(k)` in [`index.ts`](./index.ts) (verifi
 ## 2. Walkthrough of Your Current Code
 
 ### Guard (Always state this before coding)
+
 ```ts
 if (!this.head || k <= 1) return;
 ```
+
 - An empty list has nothing to reverse.
 - `k <= 1` (including `k = 1`, `0`, or negative values) leaves every group of size `1` unchanged, so exiting immediately avoids unnecessary pointer work.
 
 ### Pointer Roles
-| Pointer / Counter | Purpose |
-| --- | --- |
-| `i` | 1-based position inside the current candidate group (`1..k`). |
-| `head` | First node of the current group (after reversal, it becomes that group's **tail**). |
-| `curr` | Scout pointer walking node-by-node until `i === k`. |
-| `prevGroupTail` | Tail of the most recently reversed group (`null` before group 1 is reversed). |
-| `newNode` | Becomes the new `this.head` once the first complete `k`-group is reversed. |
+
+| Pointer / Counter | Purpose                                                                             |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| `i`               | 1-based position inside the current candidate group (`1..k`).                       |
+| `head`            | First node of the current group (after reversal, it becomes that group's **tail**). |
+| `curr`            | Scout pointer walking node-by-node until `i === k`.                                 |
+| `prevGroupTail`   | Tail of the most recently reversed group (`null` before group 1 is reversed).       |
+| `newNode`         | Becomes the new `this.head` once the first complete `k`-group is reversed.          |
 
 ### Group Scan & Re-Stitching Loop
+
 ```ts
 while (curr !== null) {
-    if (i === k) {
-        const next = curr.next;
-        curr.next = null;                 // isolate the k-node group
-        const node = reverse(head);       // node = new group front; head = new group tail
+  if (i === k) {
+    const next = curr.next;
+    curr.next = null; // isolate the k-node group
+    const node = reverse(head); // node = new group front; head = new group tail
 
-        if (prevGroupTail === null) {
-            newNode = node;               // group 1 sets the overall list head
-        } else {
-            prevGroupTail.next = node;    // link previous group's tail to this group's front
-        }
-
-        head.next = next;                 // connect this group's tail to the rest of the list
-        prevGroupTail = head;             // advance prevGroupTail to this group's tail
-        i = 1;
-        head = next;
-        curr = next;
+    if (prevGroupTail === null) {
+      newNode = node; // group 1 sets the overall list head
     } else {
-        i++;
-        curr = curr.next;
+      prevGroupTail.next = node; // link previous group's tail to this group's front
     }
+
+    head.next = next; // connect this group's tail to the rest of the list
+    prevGroupTail = head; // advance prevGroupTail to this group's tail
+    i = 1;
+    head = next;
+    curr = next;
+  } else {
+    i++;
+    curr = curr.next;
+  }
 }
 ```
+
 Why `head.next = next` matters on **every** group:
+
 - If the remaining suffix has **fewer than `k` nodes**, the `while` loop will finish without entering `if (i === k)` again. Because `head.next = next` already connected the last reversed group's tail to the start of the leftover suffix, the remaining nodes stay intact automatically with zero post-loop cleanup.
 - If `k > this.length`, `i` never hits `k`, `newNode` stays `null`, and `if (newNode !== null) this.head = newNode;` leaves the original list completely unchanged.
 
 ### Isolated Group Reversal Helper
+
 ```ts
 function reverse(node: ListNode<T> | null = null): ListNode<T> | null {
-    if (node === null || node.next === null) return node;
-    const newNode = reverse(node.next);
-    node.next.next = node;
-    node.next = null;
-    return newNode;
+  if (node === null || node.next === null) return node;
+  const newNode = reverse(node.next);
+  node.next.next = node;
+  node.next = null;
+  return newNode;
 }
 ```
+
 - Severing `curr.next = null` before calling `reverse(head)` ensures recursion stops cleanly at the `k`-th node and returns the group's new front (`node`), while `head` now has `head.next === null` and is ready to be stitched to `next`.
 
 ---

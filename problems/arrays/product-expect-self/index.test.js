@@ -28,8 +28,16 @@ describe('productExceptSelf', () => {
       ['ascending', [1, 2, 3], [6, 3, 2]],
       ['descending', [3, 2, 1], [2, 3, 6]],
       ['one large value among small ones', [1, 1, 10, 1], [10, 10, 1, 10]],
-      ['1 through 10', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [3628800, 1814400, 1209600, 907200, 725760, 604800, 518400, 453600, 403200, 362880]],
-      ['six equal factors at the bound (30^5 each)', [30, 30, 30, 30, 30, 30], [24300000, 24300000, 24300000, 24300000, 24300000, 24300000]],
+      [
+        '1 through 10',
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        [3628800, 1814400, 1209600, 907200, 725760, 604800, 518400, 453600, 403200, 362880],
+      ],
+      [
+        'six equal factors at the bound (30^5 each)',
+        [30, 30, 30, 30, 30, 30],
+        [24300000, 24300000, 24300000, 24300000, 24300000, 24300000],
+      ],
     ])('%s', (_name, nums, expected) => {
       expect(norm(productExceptSelf(nums))).toEqual(expected);
     });
@@ -51,7 +59,12 @@ describe('productExceptSelf', () => {
     });
 
     it('never produces NaN or Infinity (a division solution would: 0 / 0)', () => {
-      for (const nums of [[1, 2, 0, 4], [0, 0, 3], [0, 5], [0, 0, 0]]) {
+      for (const nums of [
+        [1, 2, 0, 4],
+        [0, 0, 3],
+        [0, 5],
+        [0, 0, 0],
+      ]) {
         for (const v of productExceptSelf(nums)) {
           expect(Number.isFinite(v)).toBe(true);
         }
