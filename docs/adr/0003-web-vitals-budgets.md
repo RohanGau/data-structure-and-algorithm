@@ -21,7 +21,7 @@ Drivers: regressions caught before deploy; new visualizers covered without confi
 Option 3. `pnpm vitals` (`lighthouserc.cjs`, `@lhci/cli`) serves `dist/` with `wrangler dev` (production `_headers`), runs Lighthouse mobile 3 times per page and asserts the median. Pages: the playground and every visualizer found in `dist/problems/`.
 
 - Visualizers: LCP ≤ 2500 ms, CLS ≤ 0.1, TBT ≤ 200 ms, performance ≥ 0.9, accessibility ≥ 0.95 (blocking). FCP, best practices, SEO and DOM size warn.
-- Playground: same, except TBT ≤ 600 ms and performance ≥ 0.85, because Monaco costs about 300 ms of main-thread parse on a slow phone.
+- Playground: same, except TBT ≤ 600 ms, because Monaco costs about 300 ms of main-thread parse on a slow phone, and the performance score (≥ 0.85) only warns: it follows that TBT and scored 0.84 on a GitHub runner while every metric passed (2026-12-15), so as a blocker it was flaky.
 - CI job `vitals` runs beside `verify`; `deploy` needs both. Not in git hooks (about 4.5 minutes, needs Chrome).
 - Fixes: fixed-height header (`playground/src/styles.css`); meta description and inline icon in `playground/index.html`; `withHead()` in `playground/fsPlugin.js` adds both to each visualizer at build time, so source files stay unchanged.
 
