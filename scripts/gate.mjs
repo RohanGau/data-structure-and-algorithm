@@ -2,7 +2,8 @@
 // Quality gate that knows unfinished practice is normal (docs/adr/0001).
 // Status per problem folder comes from docs/TRACKER.md: `solved` blocks, `wip` only reports.
 // Usage: node scripts/gate.mjs check | typecheck | test
-//   check      tracker rows point at real folders with a valid status; warns on unlisted folders
+//   check      tracker rows point at real folders with a valid status, and solved rows have tests and an
+//              approach note (*approach.md); warns on unlisted folders
 //   typecheck  tsc on the playground and every solved folder (wip folders are skipped)
 //   test       vitest on the playground and solved folders (must pass), then on wip folders (report only)
 import { spawnSync } from 'node:child_process';
@@ -14,6 +15,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const STATUSES = new Set(['solved', 'wip']);
 const CODE = /\.(js|ts)$/;
 const TEST = /\.test\.(js|ts)$/;
+const APPROACH = /approach\.md$/;
 
 function trackerRows() {
   const rows = [];
@@ -37,6 +39,10 @@ function playgroundTests() {
   };
   if (existsSync(join(root, 'playground'))) walk('playground');
   return out;
+}
+
+function hasApproachNote(folder) {
+  return readdirSync(join(root, folder)).some((f) => APPROACH.test(f));
 }
 
 /** Folders that directly contain solution or test files, with those files. */
@@ -66,6 +72,10 @@ function classify() {
     else if (s === 'solved' && !folders.get(folder).some((f) => TEST.test(f)))
       errors.push(
         `docs/TRACKER.md: ${folder} is solved but has no tests; add tests or mark it wip`
+      );
+    else if (s === 'solved' && !hasApproachNote(folder))
+      errors.push(
+        `docs/TRACKER.md: ${folder} is solved but has no approach note; add <name>-approach.md or mark it wip`
       );
     else status.set(folder, s);
   }

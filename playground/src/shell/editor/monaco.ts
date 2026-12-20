@@ -10,6 +10,14 @@ import TsWorker from 'monaco-editor/language/typescript/ts.worker?worker';
 };
 loader.config({ monaco });
 
+// vs-dark comments (#6A9955) are 4.2:1 on the editor background, under the 4.5:1 the vitals gate needs.
+monaco.editor.defineTheme('pg-dark', {
+  base: 'vs-dark',
+  inherit: true,
+  rules: [{ token: 'comment', foreground: '7CA668' }],
+  colors: {},
+});
+
 const ts = monaco.typescript;
 const options = {
   target: ts.ScriptTarget.ESNext,
@@ -35,9 +43,21 @@ for (const d of [ts.typescriptDefaults, ts.javascriptDefaults]) {
 ts.typescriptDefaults.addExtraLib(
   `declare module 'vitest' {
      export const describe: any; export const it: any; export const test: any; export const expect: any;
+     export const vi: any;
      export const beforeEach: any; export const afterEach: any; export const beforeAll: any; export const afterAll: any;
    }`,
   'file:///vitest-shim.d.ts'
 );
+
+const added = new Set<string>();
+/** Declarations for bare modules the runner provides (e.g. `@pg/demo`), added once per name. */
+export function addModuleTypes(modules: Record<string, string>) {
+  for (const [name, source] of Object.entries(modules)) {
+    if (added.has(name)) continue;
+    added.add(name);
+    // Node resolution finds node_modules/<name>/index.ts, so the real source types the import.
+    ts.typescriptDefaults.addExtraLib(source, `file:///node_modules/${name}/index.ts`);
+  }
+}
 
 export { monaco };

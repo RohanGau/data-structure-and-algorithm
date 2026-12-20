@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Daily Temperatures — Monotonic Stack Visualizer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-canvas: #0b0c10; --bg-card: #12141a; --bg-stage: #0d0f13; --bg-pill: #181b22;
+      --border-subtle: #232734; --border-strong: #343a4d;
+      --text-primary: #eef1f6; --text-secondary: #c5cbd6; --text-muted: #8b93a5;
+      --blue-solid: #26438e; --blue-solid-hover: #3053ad; --blue-outline: #60a5fa; --blue-pill-bg: #16284c; --blue-pill-text: #9cc4ff;
+      --green-border: #4ade80; --green-bg: #0f291a; --green-text: #86efac;
+      --rose-border: #fb7185; --rose-bg: #31121d; --rose-text: #fecdd3;
+      --amber-border: #fbbf24; --amber-bg: #2e2410; --amber-text: #fde68a;
+      --radius-lg: 18px; --radius-md: 14px; --radius-pill: 999px; --target-size: 36px;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-serif: Georgia, "Times New Roman", Times, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    @media (pointer: coarse) { :root { --target-size: 44px; } }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-block-size: 100dvh; background-color: var(--bg-canvas); color: var(--text-primary); font-family: var(--font-sans); line-height: 1.5; overflow-wrap: break-word; display: grid; place-items: center; padding: clamp(12px, 3vw, 28px); }
+    main { inline-size: min(100%, 1040px); background-color: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: clamp(14px, 2.5vw, 24px); display: flex; flex-direction: column; gap: 15px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
+    .top-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .title-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-inline-size: 0; }
+    h1 { margin: 0; font-size: clamp(0.95rem, 1.5vw, 1.05rem); font-weight: 600; color: var(--text-muted); text-wrap: balance; }
+    .phase-badge { display: inline-flex; align-items: center; padding: 6px 14px; border-radius: var(--radius-pill); background-color: var(--bg-pill); border: 1px solid var(--border-subtle); font-family: var(--font-serif); font-weight: 700; font-size: clamp(0.9rem, 1.8vw, 1rem); }
+    .phase-badge[data-kind="pass"] { border-color: var(--green-border); color: var(--green-text); }
+    .phase-badge[data-kind="fail"] { border-color: var(--rose-border); color: var(--rose-text); }
+    .phase-badge[data-kind="info"] { border-color: var(--blue-outline); }
+    .step-counter { font-family: var(--font-mono); font-size: 0.9rem; color: var(--text-muted); }
+    .stage-panel, .side-panel, .explain-panel { background-color: var(--bg-stage); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+    .stage-panel { padding: clamp(10px, 2vw, 18px); }
+    .diagram-scroll { overflow-x: auto; overflow-y: hidden; scrollbar-color: var(--border-strong) var(--bg-stage); scrollbar-width: thin; border-radius: 10px; min-block-size: 110px; }
+    .diagram-scroll:focus-visible { outline: 2px solid var(--blue-outline); outline-offset: 4px; }
+    .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding-block: 4px; }
+    .cell { display: flex; flex-direction: column; align-items: center; gap: 4px; min-inline-size: 44px; }
+    .ptr { min-block-size: 1.3em; font-family: var(--font-mono); font-size: 0.75rem; color: var(--blue-pill-text); white-space: nowrap; }
+    .box { min-inline-size: 44px; block-size: 44px; padding: 0 10px; display: grid; place-items: center; border: 1px solid var(--border-strong); border-radius: 10px; background-color: var(--bg-pill); font-family: var(--font-mono); font-size: 0.95rem; }
+    .box.cur { border: 2px solid var(--blue-outline); background-color: var(--blue-pill-bg); color: #fff; }
+    .box.ok { border: 2px solid var(--green-border); background-color: var(--green-bg); color: var(--green-text); }
+    .box.bad { border: 2px solid var(--rose-border); background-color: var(--rose-bg); color: var(--rose-text); }
+    .box.warn { border: 2px solid var(--amber-border); background-color: var(--amber-bg); color: var(--amber-text); }
+    .box.dim { color: var(--text-muted); background-color: var(--bg-stage); border-color: var(--border-subtle); }
+    .idx { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); min-block-size: 1.1em; }
+    #tree { display: block; inline-size: 100%; min-inline-size: 320px; block-size: auto; user-select: none; }
+    #tree .edge { stroke: var(--border-strong); stroke-width: 2; }
+    #tree circle { fill: var(--bg-pill); stroke: var(--border-strong); stroke-width: 2; }
+    #tree text { font-family: var(--font-mono); font-size: 14px; fill: var(--text-primary); text-anchor: middle; }
+    #tree .sub { font-size: 11px; fill: var(--text-muted); }
+    #tree .cur circle { fill: var(--blue-pill-bg); stroke: var(--blue-outline); }
+    #tree .ok circle { fill: var(--green-bg); stroke: var(--green-border); }
+    #tree .ok text.val { fill: var(--green-text); }
+    #tree .bad circle { fill: var(--rose-bg); stroke: var(--rose-border); }
+    #tree .bad text.val { fill: var(--rose-text); }
+    #tree .warn circle { fill: var(--amber-bg); stroke: var(--amber-border); }
+    #tree .warn text.val { fill: var(--amber-text); }
+    .empty-tree { margin: 0; text-align: center; font-family: var(--font-serif); font-style: italic; color: var(--text-muted); }
+    .lower { display: grid; grid-template-columns: minmax(190px, 260px) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+    .side-panel { padding: 14px; display: flex; flex-direction: column; gap: 14px; min-inline-size: 0; min-block-size: 170px; }
+    .panel-title { margin: 0; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+    .chips { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+    .chips li { padding: 4px 10px; border-radius: 10px; border: 1px solid var(--border-strong); background-color: var(--bg-pill); font-family: var(--font-mono); font-size: 0.84rem; overflow-wrap: anywhere; }
+    .chips li.none { border-style: dashed; color: var(--text-muted); font-family: var(--font-serif); font-style: italic; }
+    .explain-panel { padding: clamp(14px, 2.2vw, 20px); display: flex; flex-direction: column; gap: 12px; }
+    .explain-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .code-pill { display: inline-block; font-family: var(--font-mono); font-size: clamp(0.8rem, 1.6vw, 0.94rem); color: var(--blue-pill-text); background-color: var(--blue-pill-bg); border: 1.5px solid var(--blue-outline); border-radius: var(--radius-pill); padding: 6px 16px; overflow-wrap: anywhere; }
+    .action-tag { font-family: var(--font-mono); font-size: 0.84rem; color: var(--text-muted); }
+    .explain-text { margin: 0; font-family: var(--font-serif); font-size: clamp(0.95rem, 1.8vw, 1.04rem); color: var(--text-secondary); text-wrap: pretty; min-block-size: 4.5em; }
+    .legend { margin: 0; font-size: 0.8rem; color: var(--text-muted); }
+    .controls-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .nav-buttons, .presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button { font: inherit; cursor: pointer; border-radius: var(--radius-pill); min-block-size: var(--target-size); min-inline-size: var(--target-size); padding: 6px 16px; border: 1px solid var(--border-strong); background-color: var(--bg-pill); color: var(--text-primary); font-size: 0.88rem; font-weight: 500; }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--blue-outline); outline-offset: 2px; }
+    button.primary { background-color: var(--blue-solid); border-color: #3f66c7; color: #fff; }
+    button.primary:hover:not(:disabled) { background-color: var(--blue-solid-hover); }
+    button.secondary:hover:not(:disabled) { background-color: #202531; border-color: #4b546d; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .step-dots { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .step-dot { padding: 0 10px; inline-size: var(--target-size); block-size: var(--target-size); border-radius: 50%; font-family: var(--font-mono); font-size: 0.84rem; display: inline-flex; align-items: center; justify-content: center; background-color: var(--bg-stage); border: 1px solid var(--border-subtle); color: var(--text-secondary); }
+    .step-dot[aria-current="step"] { background-color: var(--blue-solid); border: 2px solid var(--blue-outline); color: #fff; font-weight: 700; }
+    .custom-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-block-start: 10px; border-block-start: 1px solid var(--border-subtle); font-size: 0.84rem; color: var(--text-muted); }
+    .custom-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .custom-form label { font-family: var(--font-mono); color: var(--text-secondary); }
+    .custom-form input { min-block-size: var(--target-size); padding: 6px 12px; border-radius: var(--radius-pill); border: 1px solid var(--border-strong); background-color: var(--bg-stage); color: var(--text-primary); font-family: var(--font-mono); font-size: 0.86rem; inline-size: min(260px, 60vw); }
+    .form-error { margin: 0; inline-size: 100%; color: var(--rose-text); font-size: 0.84rem; min-block-size: 1.2em; }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 12px; font-family: var(--font-mono); font-size: 0.8rem; }
+    .nav-links a { color: var(--blue-pill-text); text-decoration: none; }
+    .nav-links a:hover { text-decoration: underline; }
+    @media (max-width: 780px) { .lower { grid-template-columns: 1fr; } .side-panel { min-block-size: 0; } }
+    @media (max-width: 640px) { .controls-row { flex-direction: column; align-items: stretch; } .nav-buttons { justify-content: space-between; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="top-bar">
+      <div class="title-group">
+        <span id="phase-badge" class="phase-badge" data-kind="info">Start</span>
+        <h1>Daily Temperatures · <code>Monotonic stack</code></h1>
+      </div>
+      <span id="step-counter" class="step-counter">Step 1 of 1</span>
+    </header>
+
+    <section class="stage-panel" aria-label="Diagram">
+      <div class="diagram-scroll" tabindex="0" role="region" aria-label="Temperatures by day">
+        <div id="row" class="row"></div>
+        <svg id="tree" role="img" aria-label="Binary tree diagram" xmlns="http://www.w3.org/2000/svg" hidden></svg>
+      </div>
+    </section>
+
+    <div class="lower">
+      <section class="side-panel" id="panels" aria-label="Data structures"></section>
+      <section class="explain-panel" aria-live="polite" aria-atomic="true" aria-label="Step explanation">
+        <div class="explain-head">
+          <code id="code-pill" class="code-pill"></code>
+          <span id="action-tag" class="action-tag"></span>
+        </div>
+        <p id="explain-text" class="explain-text"></p>
+        <p class="legend">Blue = today, green = day just answered, grey = answered earlier. Stack holds day indexes with falling temperatures.</p>
+      </section>
+    </div>
+
+    <nav class="controls-row" aria-label="Step navigation">
+      <div class="nav-buttons">
+        <button id="prev-btn" class="primary" type="button">Previous</button>
+        <button id="next-btn" class="primary" type="button">Next Step</button>
+        <button id="reset-btn" class="secondary" type="button">Reset</button>
+      </div>
+      <div class="presets" role="group" aria-label="Example inputs">
+        <button class="secondary preset-btn" data-val="73, 74, 75, 71, 69, 72, 76, 73" type="button">Example</button>
+        <button class="secondary preset-btn" data-val="30, 40, 50, 60" type="button">Rising</button>
+        <button class="secondary preset-btn" data-val="60, 50, 40, 30" type="button">Falling</button>
+        <button class="secondary preset-btn" data-val="50, 50, 50" type="button">Equal</button>
+      </div>
+    </nav>
+
+    <div id="step-dots" class="step-dots" role="group" aria-label="Jump to step"></div>
+
+    <footer class="custom-bar">
+      <form id="custom-form" class="custom-form">
+        <label for="custom-input">Temperatures:</label>
+        <input id="custom-input" type="text" value="73, 74, 75, 71, 69, 72, 76, 73" autocomplete="off" aria-describedby="form-error">
+        <button class="secondary" type="submit">Apply</button>
+        <p id="form-error" class="form-error" role="alert"></p>
+      </form>
+      <div class="nav-links">
+        <a href="../valid-parentheses/valid-parentheses-visualizer.html">Valid Parentheses (stack) →</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const MODE = 'row';
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const $ = (id) => document.getElementById(id);
+      const badge = $('phase-badge'), counter = $('step-counter'), rowEl = $('row'), treeEl = $('tree');
+      const panelsEl = $('panels'), pill = $('code-pill'), tag = $('action-tag'), text = $('explain-text');
+      const prevBtn = $('prev-btn'), nextBtn = $('next-btn'), resetBtn = $('reset-btn');
+      const dots = $('step-dots'), form = $('custom-form'), input = $('custom-input'), errEl = $('form-error');
+
+      // Helpers shared by the step builders.
+      const cell = (t, cls, ptr, sub) => ({ t: String(t), cls: cls || '', ptr: ptr || '', sub: sub === undefined ? '' : String(sub) });
+      const chips = (title, items) => ({ title, items: items.map((t) => String(t)) });
+      const fmt = (n) => (n === Infinity ? '+∞' : n === -Infinity ? '-∞' : String(n));
+      function numList(str, max) {
+        const parts = str.split(',').map((s) => s.trim()).filter((s) => s !== '');
+        if (parts.length === 0) throw new Error('Enter at least one number.');
+        const v = parts.map(Number);
+        if (v.some((n) => !Number.isFinite(n))) throw new Error('Use numbers separated by commas.');
+        if (v.length > (max || 20)) throw new Error('Use at most ' + (max || 20) + ' values.');
+        return v;
+      }
+      // Level-order tree like LeetCode: "3,9,20,null,null,15,7"; "null" alone is an empty tree.
+      function parseTree(str, max) {
+        const parts = str.split(',').map((s) => s.trim()).filter((s) => s !== '');
+        if (parts.length === 0) throw new Error('Enter a level-order list, e.g. 3,9,20,null,null,15,7.');
+        if (parts.length > (max || 15)) throw new Error('Use at most ' + (max || 15) + ' entries.');
+        const make = (p, id) => {
+          if (p === 'null') return null;
+          const v = Number(p);
+          if (!Number.isFinite(v)) throw new Error('Use numbers or null, separated by commas.');
+          return { id, val: v, left: null, right: null, x: 0, y: 0 };
+        };
+        const root = make(parts[0], 0);
+        const nodes = [];
+        if (root) {
+          nodes.push(root);
+          const queue = [root];
+          let i = 1;
+          while (queue.length && i < parts.length) {
+            const n = queue.shift();
+            n.left = make(parts[i], i); i++;
+            if (n.left) { queue.push(n.left); nodes.push(n.left); }
+            if (i < parts.length) { n.right = make(parts[i], i); i++; if (n.right) { queue.push(n.right); nodes.push(n.right); } }
+          }
+        }
+        let k = 0;
+        const place = (n, d) => { if (!n) return; place(n.left, d + 1); n.x = 30 + k++ * 46; n.y = 28 + d * 64; place(n.right, d + 1); };
+        place(root, 0);
+        return { root, nodes };
+      }
+
+      function parse(str) { return { temps: numList(str, 14) }; }
+      function build({ temps }) {
+        const out = [], stack = [], ans = temps.map(() => 0), answered = new Set();
+        const cells = (i, cls, hit) => temps.map((t, j) => cell(t, j === i ? cls : j === hit ? 'ok' : answered.has(j) ? 'dim' : '', j === i ? 'today' : '', 'day ' + j));
+        const panels = () => [chips('stack of days (top is last)', stack.map((d) => 'day ' + d + ' (' + temps[d] + ')')), chips('answer', ['[' + ans.join(', ') + ']'])];
+        out.push({ badge: 'Start', pill: 'dailyTemperatures([' + temps + '])', tag: 'setup', text: 'Keep a stack of days still waiting for a warmer day. Today pops every colder day on top and answers it with the gap in days.', cells: cells(-1), panels: panels() });
+        for (let i = 0; i < temps.length; i++) {
+          const t = temps[i];
+          let popped = 0;
+          while (stack.length > 0) {
+            const top = stack[stack.length - 1];
+            if (temps[top] >= t) break;
+            stack.pop(); ans[top] = i - top; answered.add(top); popped++;
+            out.push({ badge: 'Pop', pill: 'answer[' + top + '] = ' + i + ' − ' + top, tag: 'warmer', text: 'Day ' + i + ' (' + t + ') is warmer than day ' + top + ' (' + temps[top] + '). Day ' + top + ' waited ' + (i - top) + ' day(s).', cells: cells(i, 'cur', top), panels: panels() });
+          }
+          stack.push(i);
+          const why = stack.length === 1 ? 'The stack was empty' : popped ? 'Colder days are gone' : 'The top (' + temps[stack[stack.length - 2]] + ') is not colder than ' + t;
+          out.push({ badge: 'Push', pill: 'stack.push(' + i + ')', tag: 'wait', text: why + ', so day ' + i + ' (' + t + ') joins the stack and waits for its own warmer day.', cells: cells(i, 'cur'), panels: panels() });
+        }
+        out.push({ badge: 'Done', kind: 'pass', pill: 'return [' + ans.join(', ') + ']', tag: 'end', text: stack.length ? 'Days still on the stack never saw a warmer day, so their answer stays 0.' : 'Every day found a warmer day.', cells: cells(temps.length), panels: panels() });
+        return out;
+      }
+
+      let data = null, steps = [], cur = 0;
+      function load(str) {
+        data = parse(str);
+        steps = build(data);
+        cur = 0;
+        dots.replaceChildren();
+        steps.forEach((_, i) => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'step-dot'; b.textContent = String(i + 1);
+          b.setAttribute('aria-label', 'Go to step ' + (i + 1));
+          b.addEventListener('click', () => { cur = i; render(); });
+          dots.appendChild(b);
+        });
+        render();
+      }
+      function renderRow(s) {
+        rowEl.replaceChildren();
+        for (const c of s.cells || []) {
+          const w = document.createElement('div'); w.className = 'cell';
+          const p = document.createElement('div'); p.className = 'ptr'; p.textContent = c.ptr;
+          const b = document.createElement('div'); b.className = 'box ' + c.cls; b.textContent = c.t;
+          const x = document.createElement('div'); x.className = 'idx'; x.textContent = c.sub;
+          w.append(p, b, x); rowEl.appendChild(w);
+        }
+      }
+      function renderTree(s) {
+        treeEl.replaceChildren();
+        const nodes = data.nodes;
+        if (!nodes.length) {
+          treeEl.setAttribute('viewBox', '0 0 320 40');
+          const t = document.createElementNS(SVG_NS, 'text'); t.setAttribute('x', '160'); t.setAttribute('y', '24'); t.textContent = 'Empty tree (root is null)';
+          treeEl.appendChild(t); return;
+        }
+        const w = Math.max(...nodes.map((n) => n.x)) + 30, h = Math.max(...nodes.map((n) => n.y)) + 40;
+        treeEl.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+        treeEl.style.minInlineSize = Math.min(w, 640) + 'px';
+        const mk = (name, attrs, parent) => { const e = document.createElementNS(SVG_NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || treeEl).appendChild(e); return e; };
+        for (const n of nodes) for (const ch of [n.left, n.right]) if (ch) mk('line', { class: 'edge', x1: n.x, y1: n.y, x2: ch.x, y2: ch.y });
+        for (const n of nodes) {
+          const m = (s.marks || {})[n.id] || {};
+          const g = mk('g', { class: m.cls || '' });
+          mk('circle', { cx: n.x, cy: n.y, r: 20 }, g);
+          mk('text', { class: 'val', x: n.x, y: n.y + 5 }, g).textContent = String(n.val);
+          if (m.sub) mk('text', { class: 'sub', x: n.x, y: n.y + 36 }, g).textContent = m.sub;
+        }
+        const live = nodes.filter((n) => ((s.marks || {})[n.id] || {}).cls === 'cur').map((n) => n.val);
+        treeEl.setAttribute('aria-label', 'Binary tree with ' + nodes.length + ' nodes' + (live.length ? '; active: ' + live.join(', ') : ''));
+      }
+      function renderPanels(s) {
+        panelsEl.replaceChildren();
+        for (const p of s.panels || []) {
+          const sec = document.createElement('div');
+          const h = document.createElement('h2'); h.className = 'panel-title'; h.textContent = p.title;
+          const ul = document.createElement('ul'); ul.className = 'chips';
+          if (p.items.length === 0) { const li = document.createElement('li'); li.className = 'none'; li.textContent = 'empty'; ul.appendChild(li); }
+          for (const t of p.items) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }
+          sec.append(h, ul); panelsEl.appendChild(sec);
+        }
+      }
+      function render() {
+        const s = steps[cur];
+        badge.textContent = s.badge || ''; badge.dataset.kind = s.kind || 'info';
+        counter.textContent = 'Step ' + (cur + 1) + ' of ' + steps.length;
+        pill.textContent = s.pill || ''; tag.textContent = s.tag || ''; text.textContent = s.text || '';
+        if (MODE === 'tree') renderTree(s); else renderRow(s);
+        renderPanels(s);
+        prevBtn.disabled = cur === 0; nextBtn.disabled = cur === steps.length - 1;
+        [...dots.children].forEach((d, i) => { if (i === cur) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
+      }
+      prevBtn.addEventListener('click', () => { if (cur > 0) { cur--; render(); } });
+      nextBtn.addEventListener('click', () => { if (cur < steps.length - 1) { cur++; render(); } });
+      resetBtn.addEventListener('click', () => { cur = 0; render(); });
+      document.addEventListener('keydown', (e) => {
+        if (e.target instanceof HTMLInputElement || e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.key === 'ArrowRight') nextBtn.click(); else if (e.key === 'ArrowLeft') prevBtn.click();
+      });
+      function apply(str) {
+        try { errEl.textContent = ''; load(str); input.value = str; } catch (e) { errEl.textContent = e.message; }
+      }
+      form.addEventListener('submit', (e) => { e.preventDefault(); apply(input.value); });
+      document.querySelectorAll('.preset-btn').forEach((b) => b.addEventListener('click', () => apply(b.dataset.val)));
+      load(input.value);
+    })();
+  </script>
+</body>
+</html>

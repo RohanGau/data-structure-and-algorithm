@@ -1,15 +1,14 @@
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 interface Props {
   folders: string[];
-  files: string[];
-  current: string;
-  dirty: Set<string>;
-  onSelect: (path: string) => void;
   onCreate: (folder: string, name: string, lang: 'ts' | 'js') => Promise<void>;
 }
 
-export function Sidebar({ folders, files, current, dirty, onSelect, onCreate }: Props) {
+/** DSA only: scaffold a problem (solution + test) from rules.ts templates. */
+export function NewProblem({ folders, onCreate }: Props) {
   const [open, setOpen] = useState(false);
   const [folder, setFolder] = useState('');
   const [name, setName] = useState('');
@@ -29,14 +28,22 @@ export function Sidebar({ folders, files, current, dirty, onSelect, onCreate }: 
   };
 
   return (
-    <aside className="sidebar">
-      <button className="new" onClick={() => setOpen(!open)}>
+    <div>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        className="mb-2 w-full"
+        onClick={() => setOpen(!open)}
+      >
         + New problem
-      </button>
+      </Button>
       {open && (
-        <form onSubmit={submit} className="newform">
-          <input
+        <form onSubmit={submit} className="mb-2.5 grid gap-1.5">
+          <Input
             list="folders"
+            className="h-8"
+            aria-label="Topic folder"
             placeholder="topic folder (e.g. stack)"
             value={folder}
             onChange={(e) => setFolder(e.target.value)}
@@ -47,40 +54,29 @@ export function Sidebar({ folders, files, current, dirty, onSelect, onCreate }: 
               <option key={f} value={f} />
             ))}
           </datalist>
-          <input
+          <Input
+            className="h-8"
+            aria-label="Problem name"
             placeholder="name (e.g. validParens)"
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
           />
-          <select value={lang} onChange={(e) => setLang(e.target.value as 'ts' | 'js')}>
+          <select
+            aria-label="Language"
+            className="h-8 rounded-md border border-input bg-transparent px-2 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            value={lang}
+            onChange={(e) => setLang(e.target.value as 'ts' | 'js')}
+          >
             <option value="ts">TypeScript</option>
             <option value="js">JavaScript</option>
           </select>
-          <button type="submit">Create</button>
-          {error && <div className="error">{error}</div>}
+          <Button type="submit" size="sm">
+            Create
+          </Button>
+          {error && <div className="text-destructive">{error}</div>}
         </form>
       )}
-      {folders.map((f) => (
-        <div key={f}>
-          <div className="folder" style={{ paddingLeft: (f.split('/').length - 1) * 12 }}>
-            {f}/
-          </div>
-          {files
-            .filter((p) => p.slice(0, p.lastIndexOf('/')) === f)
-            .map((p) => (
-              <div
-                key={p}
-                style={{ marginLeft: (f.split('/').length - 1) * 12 }}
-                className={`file ${p === current ? 'active' : ''} ${p.includes('.test.') ? 'testfile' : ''}`}
-                onClick={() => onSelect(p)}
-              >
-                {p.slice(f.length + 1)}
-                {dirty.has(p) && ' ●'}
-              </div>
-            ))}
-        </div>
-      ))}
-    </aside>
+    </div>
   );
 }

@@ -2,20 +2,24 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import vm from 'node:vm';
 import fs from 'node:fs';
 import * as esbuild from 'esbuild-wasm';
-import { makeVirtualFsPlugin } from './virtualFs.ts';
+import { makeVirtualFsPlugin, workerSource, type Vfs, type VirtualFsOptions } from './virtualFs.ts';
 
 const HARNESS = fs.readFileSync(new URL('./harness.js', import.meta.url), 'utf8');
 
 beforeAll(() => esbuild.initialize({}));
 
-async function bundleIt(entry: string, files: Record<string, string>) {
+async function bundleIt(
+  entry: string,
+  files: Vfs | Record<string, string>,
+  options: VirtualFsOptions = {}
+) {
   const r = await esbuild.build({
     entryPoints: [entry],
     bundle: true,
     write: false,
     format: 'iife',
     logLevel: 'silent',
-    plugins: [makeVirtualFsPlugin(files)],
+    plugins: [makeVirtualFsPlugin(files, options)],
   });
   return r.outputFiles[0]!.text;
 }
@@ -29,11 +33,17 @@ async function execute(code: string) {
     postMessage: (m: any) => (m.type === 'done' ? resolve() : messages.push(m)),
     addEventListener: () => {},
   };
-  const ctx = vm.createContext({ self, performance, setTimeout, console: {} });
-  vm.runInContext(
-    `${HARNESS}\ntry {\n${code}\n} catch (e) { __dsa.fail(e); }\n__dsa.finish();`,
-    ctx
-  );
+  const ctx = vm.createContext({
+    self,
+    performance,
+    setTimeout,
+    clearTimeout,
+    setInterval,
+    clearInterval,
+    MessageChannel,
+    console: {},
+  });
+  vm.runInContext(workerSource(HARNESS, code), ctx);
   await done;
   return messages;
 }
@@ -75,6 +85,15 @@ describe('playground runner', () => {
       ['sum › later', 'todo'],
     ]);
     expect(msgs[1].error).toBe('expected 4 to be 5');
+  });
+
+  it('runs user code in strict mode, like an ES module', async () => {
+    const files = {
+      'a/x.ts': `const o = Object.freeze({ n: 1 });
+        try { (o as { n: number }).n = 2; console.log('no throw'); } catch (e) { console.log((e as Error).name); }`,
+    };
+    const msgs = await execute(await bundleIt('a/x.ts', files));
+    expect(msgs).toEqual([{ type: 'console', level: 'log', text: 'TypeError' }]);
   });
 
   it('reports a missing relative import', async () => {
@@ -150,5 +169,89 @@ describe('harness robustness', () => {
       (m) => m.type === 'test'
     );
     expect(msgs.map((m) => m.status)).toEqual(['fail', 'pass']);
+  });
+});
+
+describe('vitest compatibility', () => {
+  const statuses = async (src: string) =>
+    (await execute(await bundleIt('a/t.test.ts', { 'a/t.test.ts': src })))
+      .filter((m) => m.type === 'test')
+      .map((m) => (m.status === 'fail' ? `fail: ${m.error}` : m.status));
+
+  it('supports vi.fn, spyOn and call matchers', async () => {
+    const out = await statuses(`
+      import { it, expect, vi, afterEach } from 'vitest';
+      afterEach(() => vi.restoreAllMocks());
+      it('fn', () => {
+        const f = vi.fn((x: number) => x * 2);
+        expect(f(2)).toBe(4); f(3);
+        expect(f).toHaveBeenCalledTimes(2);
+        expect(f).toHaveBeenCalledWith(3);
+        expect(f).toHaveBeenNthCalledWith(1, 2);
+        expect(f.mock.calls).toEqual([[2], [3]]);
+        expect(vi.fn()).not.toHaveBeenCalled();
+      });
+      it('spyOn', () => {
+        const spy = vi.spyOn(console, 'log').mockImplementation(() => {});
+        console.log('quiet');
+        expect(spy).toHaveBeenCalledWith('quiet');
+      });
+      it('async mocks', async () => {
+        const f = vi.fn().mockResolvedValue(1).mockRejectedValueOnce(new Error('once'));
+        await expect(f()).rejects.toThrow('once');
+        await expect(f()).resolves.toBe(1);
+        expect(new Error('x')).toBeInstanceOf(Error);
+      });
+      it('reports a wrong call count', () => {
+        expect(vi.fn()).toHaveBeenCalledTimes(1);
+      });`);
+    expect(out).toEqual([
+      'pass',
+      'pass',
+      'pass',
+      'fail: expected spy to have been called 1 times, but got 0 times',
+    ]);
+  });
+
+  it('fakes timers and Date.now', async () => {
+    const out = await statuses(`
+      import { it, expect, vi, beforeEach, afterEach } from 'vitest';
+      beforeEach(() => vi.useFakeTimers());
+      afterEach(() => vi.useRealTimers());
+      it('sync', () => {
+        const t0 = Date.now(); const seen: number[] = [];
+        setTimeout(() => seen.push(Date.now() - t0), 100);
+        const id = setInterval(() => seen.push(-1), 40);
+        expect(vi.getTimerCount()).toBe(2);
+        vi.advanceTimersByTime(100);
+        clearInterval(id);
+        expect(seen).toEqual([-1, -1, 100]);
+        expect(new Date().getTime() - t0).toBe(100);
+        expect(vi.getTimerCount()).toBe(0);
+      });
+      it('async', async () => {
+        const seen: string[] = [];
+        setTimeout(async () => { await Promise.resolve(); seen.push('a'); setTimeout(() => seen.push('b'), 10); }, 5);
+        await vi.runAllTimersAsync();
+        expect(seen).toEqual(['a', 'b']);
+      });
+      it('async advance', async () => {
+        const p = new Promise((r) => setTimeout(() => r('ok'), 50));
+        await vi.advanceTimersByTimeAsync(50);
+        await expect(p).resolves.toBe('ok');
+      });`);
+    expect(out).toEqual(['pass', 'pass', 'pass']);
+  });
+
+  it('awaits queued tasks before the suites and resolves bare modules', async () => {
+    const vfs: Vfs = {
+      has: async (p) => p === 'a/x.ts',
+      read: async () =>
+        `import { greet } from '@pg/greet'; __pg.task(async () => { await 0; console.log(greet('pg')); });`,
+    };
+    const code = await bundleIt('a/x.ts', vfs, {
+      modules: { '@pg/greet': `export const greet = (n: string): string => 'hi ' + n;` },
+    });
+    expect(await execute(code)).toEqual([{ type: 'console', level: 'log', text: 'hi pg' }]);
   });
 });

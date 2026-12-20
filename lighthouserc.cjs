@@ -59,14 +59,8 @@ module.exports = {
       assertMatrix: [
         // Visualizers: plain HTML pages, strict Core Web Vitals budgets.
         { matchingUrlPattern: '/dsa/problems/', assertions: budgets() },
-        // Playground: Monaco costs about 300 ms of main-thread parse on a slow phone, so TBT is
-        // allowed up to Lighthouse's "poor" line (600 ms) until the editor is lazy-loaded (ADR-0003).
-        // The performance score swings with that TBT on shared CI runners (0.84 to 0.95), so it
-        // only warns here; LCP, CLS and TBT still block.
-        {
-          matchingUrlPattern: '/dsa/$',
-          assertions: budgets({ tbt: 600, performance: 0.85, score: 'warn' }),
-        },
+        // Playground: same strict budgets since Monaco loads only when the Code tab opens (ADR-0003).
+        { matchingUrlPattern: '/dsa/$', assertions: budgets() },
       ],
     },
     upload: { target: 'filesystem', outputDir: './reports/vitals' },

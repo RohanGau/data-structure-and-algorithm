@@ -10,6 +10,7 @@
     "noEmit": true,
     "types": ["node", "vite/client"],
     "jsx": "react-jsx",
+    "paths": { "@/*": ["./playground/src/*"] },
     "erasableSyntaxOnly": true
   },
   "include": ["**/*.ts", "**/*.tsx"],

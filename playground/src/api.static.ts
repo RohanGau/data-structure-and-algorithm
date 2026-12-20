@@ -15,6 +15,13 @@ for (const [key, source] of Object.entries(
 ))
   bundled[key.slice(PREFIX.length)] = source;
 
+// Notes load on demand, so they stay out of the initial bundle.
+const docs: Record<string, () => Promise<string>> = {};
+for (const [key, load] of Object.entries(
+  import.meta.glob<string>('../../problems/**/*.md', { query: '?raw', import: 'default' })
+))
+  docs[key.slice(PREFIX.length)] = load;
+
 const KEY = 'dsa-playground:edits:v1';
 function edits(): Record<string, string> {
   try {
@@ -39,9 +46,11 @@ export const api: FileApi = {
       const parts = f.split('/').slice(0, -1);
       parts.forEach((_, i) => folders.add(parts.slice(0, i + 1).join('/')));
     }
-    return { files, folders: [...folders].sort(), visualizers };
+    return { files, folders: [...folders].sort(), visualizers, docs: Object.keys(docs).sort() };
   },
   async readFile(path) {
+    const doc = docs[path];
+    if (doc) return doc();
     const content = all()[path];
     if (content === undefined) throw new Error('not found');
     return content;

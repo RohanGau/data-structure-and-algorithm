@@ -48,11 +48,15 @@ Node runs `.ts` directly by stripping types (no build step). Rules: import sibli
 
 Public copy: https://rohangautam.dev/dsa/ (stage: https://stage.rohangautam.dev/dsa/). It runs the same files; edits are saved in your browser only. `pnpm preview` serves the production build at http://localhost:8788/dsa/. See [ADR-0002](docs/adr/0002-deploy-playground-at-dsa-path.md).
 
-- **Sidebar**: every topic folder under `problems/` and its `.js`/`.ts` files (test files dimmed). It updates live: add, delete or edit files/folders from your own editor or the terminal and the sidebar follows (unsaved edits in the playground are never overwritten). **+ New problem** creates `<topic>/<name>.ts|js` plus a `.test` stub, creating the topic folder if needed. The folder name `problems` is set once, as `PROBLEMS_DIR` in `playground/fsPlugin.js`.
-- **Editor**: Monaco with autocomplete and live TypeScript errors. Edits are saved with **Cmd/Ctrl+S** (● marks unsaved files): to disk under `pnpm play`, to localStorage on the public site.
-- **◐ Visualizer links** in the header open the HTML visualizers in the open file's folder, in a new tab.
-- **▶ Run** (Cmd/Ctrl+Enter): bundles the file with esbuild-wasm and runs it in a Web Worker; `console.log` goes to the Output panel.
-- **✓ Run tests** (Cmd/Ctrl+Shift+Enter): runs the sibling `*.test.*` file. It supports `describe`, `it`/`test`, `it.each`, `it.todo/skip`, and common `expect` matchers (`toBe`, `toEqual`, `toStrictEqual`, `toThrow`, `.not`, ...). Same test files also run under Vitest.
+The layout is shared with the JS playground ([ADR-0004](docs/adr/0004-shared-playground-shell.md)): pick a problem on the left, then six sections in this order, URL `#/<topic>/<problem>/<section>`.
+
+- **Sidebar**: **Units** lists every problem folder by topic, with its TRACKER status (solved / wip). **Files** shows the raw `.js`/`.ts` tree (test files dimmed). Both update live when you add, delete or edit files from your own editor (unsaved playground edits are never overwritten). **+ New problem** creates `<topic>/<name>.ts|js` plus a `.test` stub. The folder name `problems` is set once, as `PROBLEMS_DIR` in `playground/fsPlugin.js`. On a phone the sidebar is a drawer (☰).
+- **Overview**: the leading `/** … */` comment of the main file, else the intro of its approach note.
+- **Code**: Monaco (loaded when you open this section) with autocomplete and live TypeScript errors, and a switcher for the problem's files. Save with **Cmd/Ctrl+S** (● marks unsaved files): to disk under `pnpm play`, to localStorage on the public site.
+- **Run** (Cmd/Ctrl+Enter, or ▶ Run in the header): bundles the file with esbuild-wasm and runs it in a Web Worker; `console.log` is shown here.
+- **Tests** (Cmd/Ctrl+Shift+Enter, or ✓ Run tests): runs the sibling `*.test.*` file. It supports `describe`, `it`/`test`, `it.each`, `it.todo/skip`, and common `expect` matchers (`toBe`, `toEqual`, `toStrictEqual`, `toThrow`, `.not`, ...). Same test files also run under Vitest.
+- **Approach**: the `*approach.md` notes, rendered.
+- **Visualizer**: the folder's HTML visualizers in a frame, plus "open in new tab".
 - Runs are killed after 3s, so `while (true) {}` can't freeze the tab.
 - Only relative imports and `vitest` are supported in the playground.
 - File API (`/__fs/*`) exists in the dev server only; it is restricted to `<folder>/<file>.js|ts`.
