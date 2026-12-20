@@ -36,12 +36,12 @@ export class LinkedList {
   }
 
   isPalindrome() {
-    if (this.head === null) return false;
+    if (this.head === null) return true;
     // find out the mid variable using slow and fast
     let slow = this.head;
     let fast = this.head;
-    while (fast !== null && fast.next !== null) {
-      slow = slow?.next;
+    while (slow !== null && fast !== null && fast.next !== null) {
+      slow = slow.next;
       fast = fast.next.next;
     }
 
@@ -56,17 +56,29 @@ export class LinkedList {
     }
 
     // compare the left and right node
+    let result = true;
     let left = this.head;
     let right = prev;
     while (right !== null && left !== null) {
       if (right.value !== left.value) {
-        return false;
+        result = false;
+        break;
       }
       left = left.next;
       right = right.next;
     }
 
-    return true;
+    // restore the second half so the list is unchanged
+    curr = prev;
+    prev = null;
+    while (curr !== null) {
+      const next = curr.next;
+      curr.next = prev;
+      prev = curr;
+      curr = next;
+    }
+
+    return result;
   }
 }
 
