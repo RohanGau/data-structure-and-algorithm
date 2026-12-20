@@ -23,7 +23,7 @@ Default to acting. If something is ambiguous, check PREFERENCES and the ADRs; if
 
 ```
 problems/<topic>/<problem>/   # one folder per problem (or per approach): .js .ts .test.js .test.ts approach.md visualizer.html
-playground/                   # React + Monaco + esbuild-wasm runner; dev: fsPlugin.js serves /__fs/*, build: static, edits in localStorage
+playground/                   # React app; src/shell/ is the UI shared with js-fundamentals (ADR-0004), App.tsx is the adapter; dev: fsPlugin.js serves /__fs/*, build: static, edits in localStorage
 docs/TRACKER.md               # one row per problem folder with status solved | wip
 docs/agents/                  # memory: HANDOFF, PREFERENCES, GLOSSARY
 docs/adr/                     # decisions about tooling

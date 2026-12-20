@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  DOC_RE,
   FILE_RE,
   FOLDER_RE,
   MAX_DEPTH,
@@ -17,8 +18,9 @@ import {
 export const PROBLEMS_DIR = 'problems';
 let ROOT = path.resolve(process.cwd(), PROBLEMS_DIR);
 
-const safePath = (rel) => {
-  if (typeof rel !== 'string' || !FILE_RE.test(rel) || rel.includes('..')) return null;
+const safePath = (rel, { docs = false } = {}) => {
+  if (typeof rel !== 'string' || rel.includes('..')) return null;
+  if (!FILE_RE.test(rel) && !(docs && DOC_RE.test(rel))) return null;
   if (!FOLDER_RE.test(rel.slice(0, rel.lastIndexOf('/')))) return null;
   const abs = path.resolve(ROOT, rel);
   return abs.startsWith(ROOT + path.sep) ? abs : null;
@@ -29,6 +31,7 @@ function list() {
   const folders = [];
   const files = [];
   const visualizers = [];
+  const docs = [];
   const walk = (rel, depth) => {
     for (const d of fs.readdirSync(path.join(ROOT, rel), { withFileTypes: true })) {
       const child = rel ? `${rel}/${d.name}` : d.name;
@@ -39,11 +42,18 @@ function list() {
         files.push(child);
       } else if (d.isFile() && rel && VISUALIZER_RE.test(child)) {
         visualizers.push(child);
+      } else if (d.isFile() && rel && DOC_RE.test(child)) {
+        docs.push(child);
       }
     }
   };
   walk('', 0);
-  return { folders: folders.sort(), files: files.sort(), visualizers: visualizers.sort() };
+  return {
+    folders: folders.sort(),
+    files: files.sort(),
+    visualizers: visualizers.sort(),
+    docs: docs.sort(),
+  };
 }
 
 const readBody = (req) =>
@@ -73,7 +83,7 @@ export default function fsPlugin() {
         if (rel.startsWith('..') || path.isAbsolute(rel)) return;
         server.ws.send({
           type: 'custom',
-          event: 'dsa:fs',
+          event: 'pg:fs',
           data: { event, path: rel.split(path.sep).join('/') },
         });
       });
@@ -95,7 +105,7 @@ export default function fsPlugin() {
           }
           if (req.method === 'GET' && url.pathname === '/list') return send(200, list());
           if (req.method === 'GET' && url.pathname === '/read') {
-            const abs = safePath(url.searchParams.get('path'));
+            const abs = safePath(url.searchParams.get('path'), { docs: true });
             if (!abs || !fs.existsSync(abs)) return send(404, { error: 'not found' });
             return send(200, { content: fs.readFileSync(abs, 'utf8') });
           }

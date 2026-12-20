@@ -1,18 +1,14 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
 
 interface Props {
   folders: string[];
-  files: string[];
-  current: string;
-  dirty: Set<string>;
-  onSelect: (path: string) => void;
   onCreate: (folder: string, name: string, lang: 'ts' | 'js') => Promise<void>;
 }
 
-export function Sidebar({ folders, files, current, dirty, onSelect, onCreate }: Props) {
+/** DSA only: scaffold a problem (solution + test) from rules.ts templates. */
+export function NewProblem({ folders, onCreate }: Props) {
   const [open, setOpen] = useState(false);
   const [folder, setFolder] = useState('');
   const [name, setName] = useState('');
@@ -32,7 +28,7 @@ export function Sidebar({ folders, files, current, dirty, onSelect, onCreate }: 
   };
 
   return (
-    <aside className="overflow-auto border-r bg-card p-2">
+    <div>
       <Button
         type="button"
         variant="secondary"
@@ -81,34 +77,6 @@ export function Sidebar({ folders, files, current, dirty, onSelect, onCreate }: 
           {error && <div className="text-destructive">{error}</div>}
         </form>
       )}
-      {folders.map((f) => (
-        <div key={f}>
-          <div
-            className="mt-2.5 font-semibold text-primary"
-            style={{ paddingLeft: (f.split('/').length - 1) * 12 }}
-          >
-            {f}/
-          </div>
-          {files
-            .filter((p) => p.slice(0, p.lastIndexOf('/')) === f)
-            .map((p) => (
-              <button
-                type="button"
-                key={p}
-                style={{ paddingLeft: (f.split('/').length - 1) * 12 + 16 }}
-                className={cn(
-                  'block w-full rounded-sm min-h-6 py-1 pr-2 text-left font-mono text-[13px] outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                  p === current && 'bg-accent text-accent-foreground',
-                  p.includes('.test.') && p !== current && 'text-muted-foreground'
-                )}
-                onClick={() => onSelect(p)}
-              >
-                {p.slice(f.length + 1)}
-                {dirty.has(p) && ' ●'}
-              </button>
-            ))}
-        </div>
-      ))}
-    </aside>
+    </div>
   );
 }

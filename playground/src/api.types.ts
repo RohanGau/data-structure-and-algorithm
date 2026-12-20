@@ -3,6 +3,8 @@ export interface FileList {
   files: string[];
   /** `*-visualizer.html` pages, relative to problems/. */
   visualizers: string[];
+  /** Markdown notes (`*-approach.md`), relative to problems/. Read-only. */
+  docs: string[];
 }
 
 export interface FileApi {

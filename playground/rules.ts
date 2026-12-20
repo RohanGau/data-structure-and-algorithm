@@ -6,6 +6,8 @@ const SEG = '[A-Za-z0-9][\\w-]*';
 export const FILE_RE = new RegExp(`^(${SEG}/)+[\\w.-]+\\.(js|ts)$`);
 /** A folder is one or more segments, so nested topics like linked-list/crud work. */
 export const FOLDER_RE = new RegExp(`^${SEG}(/${SEG})*$`);
+/** Approach notes and other markdown, read-only in the playground. */
+export const DOC_RE = new RegExp(`^(${SEG}/)+[\\w.-]+\\.md$`);
 /** Standalone visualizer pages, opened in a new tab. */
 export const VISUALIZER_RE = new RegExp(`^(${SEG}/)+[\\w.-]+-visualizer\\.html$`);
 export const MAX_DEPTH = 6;

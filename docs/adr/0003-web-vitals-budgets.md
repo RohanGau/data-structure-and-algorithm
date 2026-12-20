@@ -44,5 +44,5 @@ The fixed header removed the only real Core Web Vitals failure (CLS). Visualizer
 ## Consequences
 
 - A new visualizer is measured on the next CI run.
-- Follow-up: lazy-load Monaco and build models on demand, then return the playground to TBT ≤ 200 ms.
+- Follow-up: lazy-load Monaco and build models on demand, then return the playground to TBT ≤ 200 ms. Done in ADR-0004 (2026-12-20): TBT 0 ms, the playground now uses the strict budgets.
 - Reverse: delete the `vitals` job and `lighthouserc.cjs`.
