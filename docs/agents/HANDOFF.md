@@ -1,14 +1,14 @@
 # Handoff
 
-_Last updated: 2026-12-15, Core Web Vitals gate for /dsa (ADR-0003)._
+_Last updated: 2026-12-15, /dsa vitals gate live on production; playground score made a warning after a CI flake._
 
 ## Now
 
-- Tooling and solved/wip gates in place ([ADR-0001](../adr/0001-tooling-and-solved-wip-gates.md)). TRACKER: 7 solved, 6 wip.
+- Tooling and solved/wip gates in place ([ADR-0001](../adr/0001-tooling-and-solved-wip-gates.md)). TRACKER: 22 solved, 0 wip.
 - Live at https://rohangautam.dev/dsa/ and stage ([ADR-0002](../adr/0002-deploy-playground-at-dsa-path.md)).
 - New: `pnpm vitals` and CI job `vitals` (Lighthouse mobile, median of 3, blocking budgets); `deploy` needs it ([ADR-0003](../adr/0003-web-vitals-budgets.md)).
 - Fixed: playground CLS 0.47 → 0 (fixed-height header); meta description and icon on the playground and, at build time, on every visualizer.
-- Playground TBT about 230 ms (Monaco parse); its TBT budget is 600 ms until Monaco is lazy-loaded.
+- Playground TBT about 230 ms (Monaco parse); its TBT budget is 600 ms and its performance score only warns (flaked at 0.84 on CI) until Monaco is lazy-loaded.
 
 ## Next
 

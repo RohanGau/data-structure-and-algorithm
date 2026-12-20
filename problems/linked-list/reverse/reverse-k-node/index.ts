@@ -47,7 +47,8 @@ export class LinkedList<T> {
     let prevGroupTail: ListNode<T> | null = null;
     while (curr !== null) {
       if (i === k) {
-        const next = curr.next;
+        if (head === null) break;
+        const next: ListNode<T> | null = curr.next;
         curr.next = null;
         const node = reverse(head);
         if (prevGroupTail === null) {

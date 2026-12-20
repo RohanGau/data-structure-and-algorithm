@@ -195,7 +195,7 @@ export class LinkedList<T> {
     this.tail = this.head;
     let prev: ListNode<T> | null = null;
     while (curr !== null) {
-      const next = curr.next;
+      const next: ListNode<T> | null = curr.next;
       curr.next = prev;
       prev = curr;
       curr = next;
