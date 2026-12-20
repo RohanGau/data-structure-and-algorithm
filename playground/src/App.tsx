@@ -4,8 +4,18 @@ import { monaco } from './monaco';
 import { createProblem, listFiles, readFile, storage, writeFile } from './api';
 import { bundle } from './runner/compile';
 import { runBundle } from './runner/run';
+import { Check, Eye, Play, Save } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { OutputPanel, type OutItem } from './components/OutputPanel';
 import { Sidebar } from './components/Sidebar';
+
+// vs-dark comments (#6A9955) are 4.2:1 on the editor background, under the 4.5:1 the vitals gate needs.
+monaco.editor.defineTheme('dsa-dark', {
+  base: 'vs-dark',
+  inherit: true,
+  rules: [{ token: 'comment', foreground: '7CA668' }],
+  colors: {},
+});
 
 const MAX_ITEMS = 1000;
 const uriOf = (path: string) => monaco.Uri.parse(`file:///${path}`);
@@ -197,43 +207,54 @@ export function App() {
   };
 
   return (
-    <div className="app">
-      <header>
-        <strong>DSA Playground</strong>
-        <span className="path">
+    <div className="flex h-full flex-col">
+      <header className="flex h-12 flex-none items-center gap-2.5 overflow-x-auto border-b bg-card px-3 whitespace-nowrap">
+        <strong className="shrink-0">DSA Playground</strong>
+        <span className="ml-2 min-w-0 flex-1 truncate font-mono text-muted-foreground">
           {current}
           {dirty.has(current) && ' ●'}
         </span>
-        <button
-          className="run"
+        <Button
+          size="sm"
+          className="bg-success text-success-foreground hover:bg-success/90"
           disabled={running || !current}
           onClick={() => actions.current.run()}
         >
-          ▶ Run
-        </button>
-        <button disabled={running || !current} onClick={() => actions.current.tests()}>
-          ✓ Run tests
-        </button>
-        <button disabled={!dirty.has(current)} onClick={() => actions.current.save()}>
-          💾 Save
-        </button>
+          <Play /> Run
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={running || !current}
+          onClick={() => actions.current.tests()}
+        >
+          <Check /> Run tests
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={!dirty.has(current)}
+          onClick={() => actions.current.save()}
+        >
+          <Save /> Save
+        </Button>
         {visualizersFor(current, visualizers).map((v) => (
-          <a
-            key={v}
-            className="visualizer"
-            href={`${import.meta.env.BASE_URL}problems/${v}`}
-            target="_blank"
-            rel="noopener"
-            title={`Open ${v} in a new tab`}
-          >
-            ◐ {visualizerLabel(v)}
-          </a>
+          <Button key={v} asChild size="sm" variant="outline">
+            <a
+              href={`${import.meta.env.BASE_URL}problems/${v}`}
+              target="_blank"
+              rel="noopener"
+              title={`Open ${v} in a new tab`}
+            >
+              <Eye /> {visualizerLabel(v)}
+            </a>
+          </Button>
         ))}
-        <span className="muted status">
+        <span className="shrink-0 text-xs text-muted-foreground">
           {status || (storage === 'browser' ? 'Edits are saved in this browser only.' : '')}
         </span>
       </header>
-      <div className="body">
+      <div className="grid min-h-0 flex-1 grid-cols-[240px_1fr]">
         <Sidebar
           folders={folders}
           files={files}
@@ -242,11 +263,11 @@ export function App() {
           onSelect={setCurrent}
           onCreate={create}
         />
-        <main>
-          <div className="editor">
+        <main className="grid min-h-0 min-w-0 grid-rows-[1fr_38%]">
+          <div className="min-h-0">
             {current && (
               <Editor
-                theme="vs-dark"
+                theme="dsa-dark"
                 path={`file:///${current}`}
                 language={langOf(current)}
                 onChange={refreshDirty}

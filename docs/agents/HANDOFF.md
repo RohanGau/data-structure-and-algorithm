@@ -13,6 +13,7 @@ _Last updated: 2026-12-20, WS7 cross-repo docs, skills parity and consistency ch
 - New: `pnpm vitals` and CI job `vitals` (Lighthouse mobile, median of 3, blocking budgets); `deploy` needs it ([ADR-0003](../adr/0003-web-vitals-budgets.md)).
 - Fixed: playground CLS 0.47 → 0 (fixed-height header); meta description and icon on the playground and, at build time, on every visualizer.
 - Playground TBT about 230 ms (Monaco parse); its TBT budget is 600 ms and its performance score only warns (flaked at 0.84 on CI) until Monaco is lazy-loaded.
+- Shared shadcn/ui library (docs/CONVENTIONS.md, "UI library"): UI files are copied in and kept byte-identical; `pnpm consistency` in frontend-architecture-lab checks them. Add a component in one repo, then copy it to the other two.
 
 ## Next
 
