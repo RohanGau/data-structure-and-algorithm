@@ -14,6 +14,7 @@ Answers to questions already asked. Agents: check here before asking; add a line
 
 ## Ways of working
 
+- Cross-repo consistency: `pnpm consistency` in `frontend-architecture-lab` (`scripts/check-consistency.mjs`) diffs shared files across js-fundamentals, data-structure-and-algorithm and frontend-architecture-lab. Chosen 2026-12-20 as the smallest option: LAB already has the most tooling and there is no shared repo. Not in `verify`/CI (CI checks out one repo). `scripts/check-agents.mjs` is identical everywhere; repo-specific checks go in `scripts/check-agents.local.mjs`.
 - The user writes the solutions. Agents add stubs, tests, approach notes, visualizers and tooling, and give hints when asked.
 - Unfinished problems: status marker in `docs/TRACKER.md` (`solved` blocks, `wip` reports only). Do not skip or delete failing tests to make gates green.
 - CI: GitHub Actions only. **No GitLab CI** in this repo.

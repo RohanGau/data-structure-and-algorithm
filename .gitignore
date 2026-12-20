@@ -1,7 +1,15 @@
-node_modules
-coverage
+# --- shared base (docs/CONVENTIONS.md); keep identical across the three repos ---
+node_modules/
+dist/
+coverage/
 .DS_Store
-.wrangler
-dist
+*.log
+.idea/
+.vscode/
+.wrangler/
 reports/
 .lighthouseci/
+.env
+.env.*
+!.env.example
+# --- repo specific ---

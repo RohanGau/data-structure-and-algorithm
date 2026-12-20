@@ -7,19 +7,17 @@ Instructions for any coding agent (Copilot, Claude Code, Codex, Cursor, Gemini) 
 Rohan's data structures and algorithms practice: each problem is solved in JS and TS, with Vitest tests, an approach note and often an HTML visualizer. A React + Monaco playground (`pnpm play`) edits and runs the same files in the browser. The goal is **learning**, so the user writes the solutions.
 
 - Problem list and status: [docs/TRACKER.md](docs/TRACKER.md).
-- Ecosystem: one of four repos in `~/work` (`rohan-fullstack-lab` = production, `frontend-architecture-lab` = frontend labs, `js-fundamentals` = pure JS, this = DSA).
+- Ecosystem: one of four repos in `~/work`: [rohan-fullstack-lab](https://github.com/RohanGau/rohan-fullstack-lab) (production), [js-fundamentals](https://github.com/RohanGau/js-fundamentals) (pure JS, `rohangautam.dev/js/`), [data-structure-and-algorithm](https://github.com/RohanGau/data-structure-and-algorithm) (DSA, `rohangautam.dev/dsa/`), [frontend-architecture-lab](https://github.com/RohanGau/frontend-architecture-lab) (labs, `rohangautam.dev/lab/`). This repo is the DSA practice repo. Shared ADR index: [docs/TRACKER.md](docs/TRACKER.md#decisions-shared-index).
 
 ## Session protocol (do this every time)
 
 **Start:** read, in order: [docs/agents/HANDOFF.md](docs/agents/HANDOFF.md), [docs/agents/PREFERENCES.md](docs/agents/PREFERENCES.md), [docs/TRACKER.md](docs/TRACKER.md).
 
-**End:** run the `save-context` skill (or follow [.agents/skills/save-context/SKILL.md](.agents/skills/save-context/SKILL.md) by hand).
+**End:** run the `save-context` skill. If your harness has no skills, follow [.agents/skills/save-context/SKILL.md](.agents/skills/save-context/SKILL.md) by hand.
 
 ## Decide, don't ask
 
 Default to acting. If something is ambiguous, check PREFERENCES and the ADRs; if still open, pick the smallest reversible option, note it under **Assumptions** in HANDOFF, and continue. Ask only for destructive actions, secrets or money. Record every answer in PREFERENCES.
-
-**Never write or fix a solution the user is working on unless asked.** Hints, test cases, approach notes and visualizers are fine.
 
 ## Layout
 
@@ -50,7 +48,7 @@ pnpm verify          # check + typecheck + test + build (what pre-push and CI ru
 pnpm vitals          # after build: Lighthouse Core Web Vitals budgets, playground + every visualizer (CI job)
 ```
 
-## Quality gates ([ADR-0001](docs/adr/0001-tooling-and-solved-wip-gates.md))
+## Quality gates
 
 - Status lives in the TRACKER **Status** column. `solved` blocks hooks and CI; `wip` never blocks. A new folder not in the TRACKER counts as `wip` and `pnpm check` warns.
 - Hooks: pre-commit = Prettier on staged files + tracker check; commit-msg = conventional commits; pre-push = `pnpm verify`.
@@ -58,6 +56,11 @@ pnpm vitals          # after build: Lighthouse Core Web Vitals budgets, playgrou
 - Deploy ([ADR-0002](docs/adr/0002-deploy-playground-at-dsa-path.md)): job `deploy` after `verify`; `develop` → https://stage.rohangautam.dev/dsa/, `main` → https://rohangautam.dev/dsa/. Every problem is public, `wip` included.
 - Web Vitals ([ADR-0003](docs/adr/0003-web-vitals-budgets.md)): CI job `vitals` runs `pnpm vitals`; `deploy` needs it. Run it after changing what the playground or a visualizer loads.
 - Branches: work on `develop`; `main` only through a pull request with green `verify`.
+
+## Non-negotiable rules
+
+1. **Never write or fix a solution the user is working on unless asked.** Hints, test cases, approach notes and visualizers are fine.
+2. Never skip or delete failing tests to make a gate green.
 
 ## Coding standards
 
@@ -75,4 +78,4 @@ pnpm vitals          # after build: Lighthouse Core Web Vitals budgets, playgrou
 
 ## Writing style
 
-Short sentences, concrete nouns, numbers over adjectives. Relative links. No em-dashes.
+Short sentences, concrete nouns, numbers over adjectives. No marketing words. Relative links for files in this repo. No em-dashes; use a comma, colon or a new sentence.
