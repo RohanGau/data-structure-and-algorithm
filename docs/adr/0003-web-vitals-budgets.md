@@ -46,3 +46,12 @@ The fixed header removed the only real Core Web Vitals failure (CLS). Visualizer
 - A new visualizer is measured on the next CI run.
 - Follow-up: lazy-load Monaco and build models on demand, then return the playground to TBT ≤ 200 ms. Done in ADR-0004 (2026-12-20): TBT 0 ms, the playground now uses the strict budgets.
 - Reverse: delete the `vitals` job and `lighthouserc.cjs`.
+
+## Amendment, 2026-12-23: audit what changed
+
+`vitals` took 4.5 to 9.5 minutes, most of it on visualizers that had not changed.
+
+- CI audits the playground and the visualizers changed since `VITALS_BASE` ([lighthouserc.cjs](../../lighthouserc.cjs)). A change to the build or server config audits every page, as does a failed diff.
+- [vitals-weekly.yml](../../.github/workflows/vitals-weekly.yml) audits every page each Monday and on demand.
+- Budgets and the 3 runs per page are unchanged. `pnpm vitals` locally still audits every page.
+- Trade-off: a regression from a tool upgrade that only affects an unchanged visualizer is found by the weekly run, not before deploy.
