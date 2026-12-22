@@ -31,7 +31,7 @@ const visualizers = htmlFiles(join(dist, 'problems'))
   .sort();
 
 function budgets({ tbt = 200, performance = 0.9, score = 'error' } = {}) {
-  const median = { aggregationMethod: 'median-run' };
+  const median = { aggregationMethod: 'median' };
   return {
     'largest-contentful-paint': ['error', { maxNumericValue: 2500, ...median }],
     'cumulative-layout-shift': ['error', { maxNumericValue: 0.1, ...median }],
