@@ -14,7 +14,7 @@ problems/                 # everything you practice lives here; the playground a
 
 ## Setup
 
-Node 24 (`.nvmrc`) and pnpm 10 (`corepack enable`), then `pnpm install`. Installing also sets up the git hooks.
+Node 24 (`.nvmrc`) and pnpm 12 (`corepack enable`), then `pnpm install`. Installing also sets up the git hooks.
 
 ## Tests (Vitest)
 

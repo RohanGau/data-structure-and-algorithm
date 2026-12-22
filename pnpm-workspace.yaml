@@ -1,0 +1,11 @@
+# pnpm 11 and later read settings here, not from package.json.
+overrides:
+  dompurify: '>=3.5.0'
+
+# Install scripts stay blocked. pnpm 12 fails the install unless each one is listed here.
+allowBuilds:
+  esbuild: false
+  workerd: false
+
+# Keeps pnpm-lock.yaml a single YAML document, so GitHub's dependency graph sees every dependency.
+pmOnFail: ignore

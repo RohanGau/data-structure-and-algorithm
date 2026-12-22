@@ -9,7 +9,7 @@ Answers to questions already asked. Agents: check here before asking; add a line
 
 ## Toolchain
 
-- Node 24 (`.nvmrc`), pnpm 10.14.0 (`packageManager`), ESM, TypeScript strict. npm is no longer used.
+- Node 24 (`.nvmrc`), pnpm 12.30.1 (`packageManager`, settings in `pnpm-workspace.yaml`), ESM, TypeScript strict. npm is no longer used.
 - Tests: Vitest. Formatting: Prettier with `.prettierrc` only.
 
 ## Ways of working
