@@ -45,6 +45,16 @@ function hasApproachNote(folder) {
   return readdirSync(join(root, folder)).some((f) => APPROACH.test(f));
 }
 
+/** Test files whose JS/TS twin is missing (AGENTS.md: JS and TS test files cover the same cases). */
+function unpairedTests(files) {
+  const set = new Set(files);
+  return files
+    .filter((f) => TEST.test(f))
+    .filter(
+      (f) => !set.has(f.endsWith('.ts') ? f.replace(/\.ts$/, '.js') : f.replace(/\.js$/, '.ts'))
+    );
+}
+
 /** Folders that directly contain solution or test files, with those files. */
 function problemFolders() {
   const found = new Map();
@@ -76,6 +86,10 @@ function classify() {
     else if (s === 'solved' && !hasApproachNote(folder))
       errors.push(
         `docs/TRACKER.md: ${folder} is solved but has no approach note; add <name>-approach.md or mark it wip`
+      );
+    else if (s === 'solved' && unpairedTests(folders.get(folder)).length)
+      errors.push(
+        `${folder} is solved but these tests have no JS/TS twin: ${unpairedTests(folders.get(folder)).join(', ')}`
       );
     else status.set(folder, s);
   }
