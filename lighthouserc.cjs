@@ -2,6 +2,7 @@
 // of 3 runs per page, served by `wrangler dev` from the built dist/ with the production _headers.
 // Pages: the playground plus every visualizer found in dist/, so new ones are covered. Run
 // `pnpm build` first. TBT stands in for INP because a lab run has no real user input.
+const { execFileSync } = require('node:child_process');
 const { readdirSync } = require('node:fs');
 const { join, relative } = require('node:path');
 
@@ -30,6 +31,30 @@ const visualizers = htmlFiles(join(dist, 'problems'))
   )
   .sort();
 
+// CI sets VITALS_BASE to audit only the visualizers changed since that commit (the playground is
+// always audited). All of them are audited when it is unset, the diff fails, or a file that changes
+// how pages are built or served differs.
+const SHARED =
+  /^(lighthouserc\.cjs|vite\.config\.js|wrangler\.toml|playground\/fsPlugin\.js|playground\/public\/)/;
+
+function changedFiles(since) {
+  if (!since) return null;
+  try {
+    const args = ['diff', '--name-only', `${since}...HEAD`];
+    return execFileSync('git', args, { cwd: __dirname, encoding: 'utf8' })
+      .split('\n')
+      .filter(Boolean);
+  } catch {
+    return null;
+  }
+}
+
+const changed = changedFiles(process.env.VITALS_BASE);
+const audited =
+  !changed || changed.some((f) => SHARED.test(f))
+    ? visualizers
+    : visualizers.filter((url) => changed.includes(url.slice(base.length) + '.html'));
+
 function budgets({ tbt = 200, performance = 0.9, score = 'error' } = {}) {
   const median = { aggregationMethod: 'median' };
   return {
@@ -51,7 +76,7 @@ module.exports = {
       startServerCommand: `pnpm exec wrangler dev --port ${PORT} --inspector-port ${PORT + 1000}`,
       startServerReadyPattern: 'Ready on',
       startServerReadyTimeout: 60000,
-      url: [base, ...visualizers],
+      url: [base, ...audited],
       numberOfRuns: 3,
       settings: { chromeFlags: '--no-sandbox' },
     },

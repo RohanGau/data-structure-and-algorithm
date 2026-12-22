@@ -1,9 +1,10 @@
 # Handoff
 
-_Last updated: 2026-12-22, dependency PRs merged to develop; guardrail rules fixed._
+_Last updated: 2026-12-23, vitals audits changed pages only.
 
 ## Now
 
+- 2026-12-23: `vitals` in CI audits the playground and changed visualizers only; `vitals-weekly.yml` audits all (ADR-0003 amendment). The weekly schedule starts once it is on `main`.
 - 2026-12-22: `lighthouserc.cjs` aggregates with `median`, not `median-run`; one slow run no longer fails `vitals` (JS main page measured TBT 276, 6, 1 ms and was judged on 276).
 - 2026-12-22 (uncommitted): the `any` and import-extension rules now read the TypeScript syntax tree, so strings and comments no longer trigger them (revisit at TypeScript 7). `ci.yml` pnpm action label corrected. TypeScript 7 PR on hold.
 - Guardrails phase 1 (2026-12-22, on `develop`): `pnpm check` now fails, in `problems/`, a relative import without `.js`/`.ts`, `any` in `.ts`, and (in `gate.mjs`, solved only) a `.test.ts` without its `.test.js` twin or the reverse. `ci.yml` has a non-blocking `consistency` job. Shared `check-agents.mjs` ignores links inside inline code.
@@ -41,4 +42,4 @@ _Last updated: 2026-12-22, dependency PRs merged to develop; guardrail rules fix
 
 ## Suggested commit
 
-`fix(vitals): assert on the median value, not the median run`
+`ci(vitals): audit changed visualizers per run, all pages weekly`

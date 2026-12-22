@@ -55,7 +55,7 @@ pnpm vitals          # after build: Lighthouse Core Web Vitals budgets, playgrou
 - CI: GitHub Actions `verify` job on push to `develop`/`main` and on pull requests. No GitLab. Job `consistency` runs the cross-repo check ([docs/CONVENTIONS.md](docs/CONVENTIONS.md#consistency-check)); it is not required, but red means a shared change must be ported to the siblings.
 - Enforced by `pnpm check`: in `problems/`, relative imports carry `.js`/`.ts` and `.ts` files have no `any` (`scripts/check-agents.local.mjs`); a `solved` folder has a `.test.js` for every `.test.ts` and the reverse (`scripts/gate.mjs`).
 - Deploy ([ADR-0002](docs/adr/0002-deploy-playground-at-dsa-path.md)): job `deploy` after `verify`; `develop` → https://stage.rohangautam.dev/dsa/, `main` → https://rohangautam.dev/dsa/. Every problem is public, `wip` included.
-- Web Vitals ([ADR-0003](docs/adr/0003-web-vitals-budgets.md)): CI job `vitals` runs `pnpm vitals`; `deploy` needs it. Run it after changing what the playground or a visualizer loads.
+- Web Vitals ([ADR-0003](docs/adr/0003-web-vitals-budgets.md)): CI job `vitals` runs `pnpm vitals` on the playground and changed visualizers; `deploy` needs it. `vitals-weekly.yml` audits every page. Run it after changing what the playground or a visualizer loads.
 - Branches: work on `develop`; `main` only through a pull request with green `verify`.
 
 ## Non-negotiable rules
