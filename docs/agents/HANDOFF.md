@@ -1,9 +1,11 @@
 # Handoff
 
-_Last updated: 2026-12-20, shared playground shell (ADR-0004)._
+_Last updated: 2026-12-22, dependency PRs merged to develop; guardrail rules fixed._
 
 ## Now
 
+- 2026-12-22 (uncommitted): the `any` and import-extension rules now read the TypeScript syntax tree, so strings and comments no longer trigger them (revisit at TypeScript 7). `ci.yml` pnpm action label corrected. TypeScript 7 PR on hold.
+- Guardrails phase 1 (2026-12-22, on `develop`): `pnpm check` now fails, in `problems/`, a relative import without `.js`/`.ts`, `any` in `.ts`, and (in `gate.mjs`, solved only) a `.test.ts` without its `.test.js` twin or the reverse. `ci.yml` has a non-blocking `consistency` job. Shared `check-agents.mjs` ignores links inside inline code.
 - Brand icons (2026-12-21): `playground/public/` serves the same favicon set as rohangautam.dev and `/lab/` (copied from `frontend-architecture-lab/shared/brand/`, ADR-0009 there); linked in `playground/index.html` instead of the old inline placeholder. Do not edit them here; `pnpm consistency` in LAB checks the bytes.
 - Shared playground shell ([ADR-0004](../adr/0004-shared-playground-shell.md)): `playground/src/shell/` is the reference, copied byte-identical to `js-fundamentals/playground/shell/`. Unit-first sidebar (Units/Files toggle, TRACKER badges), sections Overview, Code, Run, Tests, Approach, Visualizer, URL `#/<unit-id>/<section>`, lazy Monaco, mobile drawer. `App.tsx` is a thin adapter. Runner wraps code in `'use strict'` (IIFE lost module strict mode). 628/628 tests pass in the harness.
 - WS7: TRACKER has a shared Decisions index (sibling ADR links); AGENTS.md follows the shared skeleton (the never-write-solutions rule moved to Non-negotiable rules); `check-agents.mjs` is identical to the other repos (repo-specific part in `check-agents.local.mjs`). `start-problem` is DSA's `start-topic` equivalent (CONVENTIONS). Cross-repo check: `pnpm consistency` in `frontend-architecture-lab`.
@@ -38,4 +40,4 @@ _Last updated: 2026-12-20, shared playground shell (ADR-0004)._
 
 ## Suggested commit
 
-`feat(playground): shared unit-first shell, lazy Monaco, strict vitals budget`
+`fix(guardrails): check any and import rules on the syntax tree`
