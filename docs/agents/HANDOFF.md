@@ -4,7 +4,7 @@ _Last updated: 2026-12-23, vitals audits changed pages only.
 
 ## Now
 
-- 2026-12-23: `pnpm` 12.30.1. Settings moved to `pnpm-workspace.yaml` (pnpm 12 ignores the `pnpm` field in `package.json`): `dompurify` override, blocked build scripts, `pmOnFail: ignore` to keep the lockfile one document for GitHub. Lockfile unchanged. CONVENTIONS table not yet updated (LAB still on 10.14.0).
+- 2026-12-23: `pnpm` 12.30.1. Settings moved to `pnpm-workspace.yaml` (pnpm 12 ignores the `pnpm` field in `package.json`): `dompurify` override, blocked build scripts, `pmOnFail: ignore` to keep the lockfile one document for GitHub. Lockfile unchanged. LAB is on it too and the CONVENTIONS table is updated, so `pnpm consistency` passes.
 - 2026-12-23: `vitals` in CI audits the playground and changed visualizers only; `vitals-weekly.yml` audits all (ADR-0003 amendment). The weekly schedule starts once it is on `main`.
 - 2026-12-22: `lighthouserc.cjs` aggregates with `median`, not `median-run`; one slow run no longer fails `vitals` (JS main page measured TBT 276, 6, 1 ms and was judged on 276).
 - 2026-12-22 (uncommitted): the `any` and import-extension rules now read the TypeScript syntax tree, so strings and comments no longer trigger them (revisit at TypeScript 7). `ci.yml` pnpm action label corrected. TypeScript 7 PR on hold.
@@ -25,14 +25,11 @@ _Last updated: 2026-12-23, vitals audits changed pages only.
 ## Next
 
 0. Owner: rewrite the 9 assistant-draft notes and re-derive those solutions; then clear the TRACKER notes.
-1. After the push: check the GitHub run (jobs `verify`, `vitals`, then `deploy`) and https://stage.rohangautam.dev/dsa/ (200, no header wrap on a phone).
-2. PR `develop` → `main`.
-3. Preload the first unit's main file to bring playground LCP back near 1 s (ADR-0004 follow-up).
-4. Add tests to the three palindrome folders without them; fix type errors in `reverse/pointer`, `reverse/reverse-k-node`, `palindrome/second-half`.
+1. Preload the first unit's main file to bring playground LCP back near 1 s (ADR-0004 follow-up).
+2. Add tests to the three palindrome folders without them; fix type errors in `reverse/pointer`, `reverse/reverse-k-node`, `palindrome/second-half`.
 
 ## Waiting on the user
 
-- Approve the `develop` → `main` PR for production.
 - Optional: make `vitals` a required status check on `main` (deploy already waits for it).
 
 ## Assumptions made
@@ -43,4 +40,4 @@ _Last updated: 2026-12-23, vitals audits changed pages only.
 
 ## Suggested commit
 
-`chore(deps): move to pnpm 12`
+`docs: update the toolchain table and handoff`
