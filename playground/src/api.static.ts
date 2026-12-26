@@ -1,5 +1,6 @@
 // Deployed site (rohangautam.dev/dsa/): no server. Problem files are bundled at build time;
 // edits and new problems live in this browser's localStorage and never leave it.
+import learningDocs from 'virtual:learning-docs';
 import visualizers from 'virtual:dsa-visualizers';
 import { createError, problemPaths, templates } from '../rules.ts';
 import type { FileApi } from './api.types.ts';
@@ -15,12 +16,14 @@ for (const [key, source] of Object.entries(
 ))
   bundled[key.slice(PREFIX.length)] = source;
 
-// Notes load on demand, so they stay out of the initial bundle.
-const docs: Record<string, () => Promise<string>> = {};
+// Notes load on demand, so they stay out of the initial bundle. A Learning release, when the
+// build has one, replaces the `.md` files (docs/adr/0005).
+const fileDocs: Record<string, () => Promise<string>> = {};
 for (const [key, load] of Object.entries(
   import.meta.glob<string>('../../problems/**/*.md', { query: '?raw', import: 'default' })
 ))
-  docs[key.slice(PREFIX.length)] = load;
+  fileDocs[key.slice(PREFIX.length)] = load;
+const docs = learningDocs ?? fileDocs;
 
 const KEY = 'dsa-playground:edits:v1';
 function edits(): Record<string, string> {

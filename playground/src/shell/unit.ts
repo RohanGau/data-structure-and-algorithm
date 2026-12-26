@@ -31,6 +31,8 @@ export interface Unit {
   demoFile?: string;
   /** Markdown notes (`approach.md`, `*-approach.md`, other `.md`). */
   docs: Doc[];
+  /** `problem.md`: the problem statement, shown in Overview instead of the leading comment. */
+  problemFile?: string;
   visualizers: Visualizer[];
 }
 
@@ -39,6 +41,7 @@ export interface Listing {
   files: string[];
 }
 
+const PROBLEM_FILE = 'problem.md';
 const dirOf = (p: string) => p.slice(0, Math.max(0, p.lastIndexOf('/')));
 const baseOf = (p: string) => p.slice(p.lastIndexOf('/') + 1);
 export const isTestFile = (p: string) => /\.test\.(ts|js)$/.test(p);
@@ -109,8 +112,9 @@ export function buildUnits(listing: Listing, tracker: Record<string, TrackerRow>
       mainFile,
       testFile: testFor(mainFile, files),
       demoFile: [`${stem}.demo.ts`, `${stem}.demo.js`].find((c) => files.includes(c)),
+      problemFile: all.find((p) => baseOf(p) === PROBLEM_FILE),
       docs: all
-        .filter((p) => p.endsWith('.md'))
+        .filter((p) => p.endsWith('.md') && baseOf(p) !== PROBLEM_FILE)
         .sort()
         .map((path) => ({ path, label: docLabel(path) })),
       visualizers: all

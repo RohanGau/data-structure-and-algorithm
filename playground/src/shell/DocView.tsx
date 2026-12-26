@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
-import { marked } from 'marked';
-import { extractDoc, introOf } from './doc';
+import { extractDoc, introOf, looksLikeMarkdown } from './doc';
 import { EmptyState } from './EmptyState';
+import { renderMarkdown } from './markdown';
 
-// Content comes from repo files only (never from user edits), so it is rendered as-is.
+// renderMarkdown shows raw HTML as text and drops script URLs (see markdown.ts).
 export function Markdown({ source }: { source: string }) {
-  const html = useMemo(() => marked.parse(source, { async: false }), [source]);
+  const html = useMemo(() => renderMarkdown(source), [source]);
   return <div className="pg-prose" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
@@ -18,17 +18,27 @@ function Block({ text, markdown }: { text: string; markdown: boolean }) {
   return <p className="pg-prose whitespace-pre-line">{text}</p>;
 }
 
-/** Overview: the main file's leading doc comment, else the intro of the first note. */
+/**
+ * Overview: the unit's problem statement (`problem.md`, else the main file's leading doc comment),
+ * else the intro of the first note.
+ */
 export function OverviewView({
   source,
   note,
+  problem,
   mainFile,
 }: {
   source: string;
   note?: string;
+  problem?: string;
   mainFile: string;
 }) {
-  const doc = useMemo(() => extractDoc(source), [source]);
+  const doc = useMemo(() => {
+    const d = extractDoc(source);
+    return problem === undefined
+      ? d
+      : { ...d, problem, problemIsMarkdown: looksLikeMarkdown(problem) };
+  }, [source, problem]);
   if (!doc.problem && !doc.notes) {
     if (note) return <Markdown source={introOf(note)} />;
     return (

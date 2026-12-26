@@ -7,7 +7,7 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "test": "node scripts/gate.mjs test",
+    "test": "node --test scripts/*.test.mjs && node scripts/gate.mjs test",
     "test:watch": "vitest",
     "test:js": "vitest run .test.js",
     "test:ts": "vitest run .test.ts",
