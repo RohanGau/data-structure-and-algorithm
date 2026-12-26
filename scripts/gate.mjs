@@ -74,7 +74,14 @@ function classify() {
   const warnings = [];
   const folders = problemFolders();
   const status = new Map();
-  for (const { folder, status: s } of trackerRows()) {
+  const rows = trackerRows();
+  // The status rows stay in git after the Learning switch-over (docs/adr/0005): without them every
+  // folder would count as wip and no test would block.
+  if (!rows.length)
+    errors.push(
+      'docs/TRACKER.md has no status rows; the gate needs them to know which tests block'
+    );
+  for (const { folder, status: s } of rows) {
     if (!STATUSES.has(s))
       errors.push(`docs/TRACKER.md: ${folder} has status "${s}"; use solved or wip`);
     else if (!folders.has(folder)) errors.push(`docs/TRACKER.md: ${folder} has no .js/.ts files`);

@@ -5,7 +5,12 @@ import tailwindcss from '@tailwindcss/vite';
 import fsPlugin, { staticSite } from './playground/fsPlugin.js';
 import { trackerPlugin } from './playground/src/shell/vite.ts';
 
-const tracker = trackerPlugin({ file: 'docs/TRACKER.md', root: 'problems/' });
+const tracker = trackerPlugin({
+  file: 'docs/TRACKER.md',
+  root: 'problems/',
+  track: 'dsa',
+  done: 'solved',
+});
 
 // `@/` is the UI source root in every repo (docs/CONVENTIONS.md, "UI library").
 const alias = { '@': resolve('playground/src') };
