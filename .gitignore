@@ -13,3 +13,4 @@ reports/
 .env.*
 !.env.example
 # --- repo specific ---
+.learning/

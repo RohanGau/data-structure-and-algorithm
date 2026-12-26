@@ -272,6 +272,7 @@ export function Playground(config: PlaygroundConfig) {
     ws,
     section === 'approach' || section === 'overview' ? note?.path : undefined
   );
+  const problem = useFile(ws, section === 'overview' ? unit?.problemFile : undefined);
   const code = useFile(ws, section === 'code' ? file : undefined);
   const dirty = useCallback((p: string) => ws.isDirty(p), [ws]);
 
@@ -304,11 +305,17 @@ export function Playground(config: PlaygroundConfig) {
           );
         if (
           main.content === undefined ||
-          (note && noteFile.content === undefined && !noteFile.error)
+          (note && noteFile.content === undefined && !noteFile.error) ||
+          (unit.problemFile && problem.content === undefined && !problem.error)
         )
           return <Loading />;
         return (
-          <OverviewView source={main.content} note={noteFile.content} mainFile={unit.mainFile} />
+          <OverviewView
+            source={main.content}
+            note={noteFile.content}
+            problem={problem.content}
+            mainFile={unit.mainFile}
+          />
         );
       case 'code':
         return (

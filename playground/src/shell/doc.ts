@@ -14,6 +14,7 @@ export interface ExtractedDoc {
 
 // Heading, fence, bullet, ordered item or blockquote at line start.
 const MARKDOWN = /^(?:#{1,6}\s|```|[*-]\s|\d+\.\s|>\s)/m;
+export const looksLikeMarkdown = (text: string) => MARKDOWN.test(text);
 
 const stripBlock = (block: string): string =>
   block
