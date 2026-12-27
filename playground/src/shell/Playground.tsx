@@ -413,7 +413,7 @@ export function Playground(config: PlaygroundConfig) {
 
   const busy = runs.run.running || runs.tests.running;
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col overflow-clip">
       <TopBar site={config.site} title={config.title} onMenu={() => setMenu((m) => !m)}>
         <span className="hidden truncate text-xs text-muted-foreground lg:inline">
           {status || (source.storage === 'browser' ? 'Edits are saved in this browser only.' : '')}
@@ -533,7 +533,7 @@ export function Playground(config: PlaygroundConfig) {
           <div
             key={unit ? 'unit' : 'none'}
             role="tabpanel"
-            className="min-h-0 flex-1 overflow-auto p-4"
+            className="relative min-h-0 flex-1 overflow-auto p-4"
           >
             {body()}
           </div>

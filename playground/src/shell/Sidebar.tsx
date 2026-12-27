@@ -46,7 +46,7 @@ export function Sidebar(p: Props) {
         ))}
       </div>
       {p.actions && <div className="px-2">{p.actions}</div>}
-      <div className="min-h-0 flex-1 overflow-auto px-2 pb-4">
+      <div className="relative min-h-0 flex-1 overflow-auto px-2 pb-4">
         {p.view === 'units'
           ? groups.map(({ group, units }) => (
               <section key={group} className="mt-3">
